@@ -9,3 +9,5 @@ results/
 .devin/
 __pycache__/
 servicio-c/internal/gen/
+target/
+*.class
