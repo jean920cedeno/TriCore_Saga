@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net"
@@ -15,6 +14,7 @@ import (
 	"google.golang.org/grpc"
 
 	"tricore-saga/servicio-c/internal/pagos"
+	pagopb "tricore-saga/servicio-c/internal/gen"
 	"tricore-saga/servicio-c/internal/rabbitmq"
 	"tricore-saga/servicio-c/internal/store"
 )
@@ -58,7 +58,7 @@ func main() {
 
 	svc := pagos.NewService(db, rmq)
 	grpcServer := grpc.NewServer()
-	pagos.RegisterPagoServiceServer(grpcServer, svc)
+	pagopb.RegisterPagoServiceServer(grpcServer, svc)
 
 	lis, err := net.Listen("tcp", ":50051")
 	if err != nil {
