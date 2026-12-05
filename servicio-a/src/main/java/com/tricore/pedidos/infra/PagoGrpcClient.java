@@ -1,7 +1,8 @@
 package com.tricore.pedidos.infra;
 
-import com.tricore.pedidos.grpc.PagoProto;
 import com.tricore.pedidos.grpc.PagoServiceGrpc;
+import com.tricore.pedidos.grpc.ProcesarPagoRequest;
+import com.tricore.pedidos.grpc.ProcesarPagoResponse;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.StatusRuntimeException;
@@ -52,7 +53,7 @@ public class PagoGrpcClient {
 
     public PagoResultado procesarPago(UUID pedidoId, UUID eventoId, long montoCentavos,
                                       String moneda, String tarjeta, String titular) {
-        PagoProto.ProcesarPagoRequest request = PagoProto.ProcesarPagoRequest.newBuilder()
+        ProcesarPagoRequest request = ProcesarPagoRequest.newBuilder()
                 .setPedidoId(pedidoId.toString())
                 .setEventoId(eventoId.toString())
                 .setMontoCentavos(montoCentavos)
@@ -63,7 +64,7 @@ public class PagoGrpcClient {
 
         PagoServiceGrpc.PagoServiceBlockingStub stub = PagoServiceGrpc.newBlockingStub(channel);
         try {
-            PagoProto.ProcesarPagoResponse response = stub
+            ProcesarPagoResponse response = stub
                     .withDeadlineAfter(timeoutMs, TimeUnit.MILLISECONDS)
                     .procesarPago(request);
             return new PagoResultado(

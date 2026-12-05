@@ -61,7 +61,7 @@ public class RabbitConfig {
             if (!ack) {
                 // El relay del outbox reintentara; aqui solo se registra.
                 org.slf4j.LoggerFactory.getLogger(RabbitConfig.class)
-                        .warn("NACK del broker: {}", cause != null ? cause.getMessage() : "sin causa");
+                        .warn("NACK del broker: {}", cause != null ? cause : "sin causa");
             }
         });
         return template;
