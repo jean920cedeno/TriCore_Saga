@@ -26,9 +26,12 @@ public class StockBajoListener {
 
     @RabbitListener(queues = "java.stock_bajo")
     public void onStockBajo(Map<String, Object> evento) {
-        String sku = String.valueOf(evento.get("sku"));
-        Integer stock = ((Number) evento.get("stock")).intValue();
-        Integer minimo = ((Number) evento.get("stockMinimo")).intValue();
+        // Los campos de negocio viajan dentro de "datos" (contrato de eventos).
+        Object datos = evento.get("datos");
+        Map<String, Object> d = (datos instanceof Map) ? (Map<String, Object>) datos : evento;
+        String sku = String.valueOf(d.get("sku"));
+        Integer stock = ((Number) d.get("stock")).intValue();
+        Integer minimo = ((Number) d.get("stockMinimo")).intValue();
         alertaStockRepository.save(new AlertaStock(sku, stock, minimo));
         log.warn("Alerta de stock bajo recibida: sku={} stock={} minimo={}", sku, stock, minimo);
     }
