@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      routes:
+        # Servicio A (Java) descubierto via Eureka.
+        - id: servicio-a
+          uri: lb://servicio-a
+          predicates:
+            - Path=/api/**
+        # Servicio B (Python) por nombre DNS de Docker Compose (no se registra en Eureka).
+        - id: servicio-b
+          uri: http://servicio-b:8000
+          predicates:
+            - Path=/b/**
+          filters:
+            - RewritePath=/b/(?<segment>.*), /${segment}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true

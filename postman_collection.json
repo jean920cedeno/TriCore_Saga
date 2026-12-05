@@ -1,0 +1,65 @@
+{
+  "info": {
+    "name": "TriCore Saga - Pruebas",
+    "description": "Coleccion para las pruebas experimentales P01-P10. Gateway en http://localhost:8080",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8080" },
+    { "key": "pedidoId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "P01 - Crear pedido exitoso",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"cli-001\",\n  \"items\": [\n    { \"sku\": \"SKU-001\", \"cantidad\": 2 },\n    { \"sku\": \"SKU-002\", \"cantidad\": 1 }\n  ],\n  \"pago\": {\n    \"montoCentavos\": 2599,\n    \"moneda\": \"USD\",\n    \"tarjeta\": \"4111111111111111\",\n    \"titular\": \"Cliente Prueba\"\n  }\n}"
+        },
+        "url": { "raw": "{{gateway}}/api/pedidos", "host": ["{{gateway}}"], "path": ["api", "pedidos"] }
+      }
+    },
+    {
+      "name": "P07 - Crear pedido con pago rechazado (compensacion)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": \"cli-002\",\n  \"items\": [ { \"sku\": \"SKU-003\", \"cantidad\": 1 } ],\n  \"pago\": {\n    \"montoCentavos\": 9999,\n    \"moneda\": \"USD\",\n    \"tarjeta\": \"4000000000000002\",\n    \"titular\": \"Cliente Rechazo\"\n  }\n}"
+        },
+        "url": { "raw": "{{gateway}}/api/pedidos", "host": ["{{gateway}}"], "path": ["api", "pedidos"] }
+      }
+    },
+    {
+      "name": "Consultar pedido",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{gateway}}/api/pedidos/{{pedidoId}}", "host": ["{{gateway}}"], "path": ["api", "pedidos", "{{pedidoId}}"] }
+      }
+    },
+    {
+      "name": "Estado reserva en servicio-b",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{gateway}}/b/reservas/pedido/{{pedidoId}}", "host": ["{{gateway}}"], "path": ["b", "reservas", "pedido", "{{pedidoId}}"] }
+      }
+    },
+    {
+      "name": "Inventario servicio-b",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{gateway}}/b/inventario", "host": ["{{gateway}}"], "path": ["b", "inventario"] }
+      }
+    },
+    {
+      "name": "Health servicio-b",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{gateway}}/b/health", "host": ["{{gateway}}"], "path": ["b", "health"] }
+      }
+    }
+  ]
+}

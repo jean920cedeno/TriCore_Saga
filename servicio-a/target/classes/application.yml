@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: servicio-a
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/servicio_a}
+    username: ${SPRING_DATASOURCE_USERNAME:tricore}
+    password: ${SPRING_DATASOURCE_PASSWORD:tricore_dev}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:tricore}
+    password: ${RABBITMQ_PASSWORD:tricore_dev}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+servicio:
+  b-url: ${SERVICIO_B_URL:http://localhost:8000}
+  c-grpc-host: ${SERVICIO_C_GRPC:localhost}
+  c-grpc-port: ${SERVICIO_C_GRPC_PORT:50051}
+  grpc-timeout-ms: ${GRPC_TIMEOUT_MS:4000}
+  outbox-retry-ms: 2000
+
+logging:
+  level:
+    com.tricore.pedidos: INFO

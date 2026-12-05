@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# P04 - Entrega duplicada.
+# Republica el MISMO eventId dos veces y comprueba que el efecto de negocio
+# no se ejecuta dos veces (idempotencia por eventId).
+#
+# Uso: bash scripts/exp/p04_duplicado.sh
+# Requiere python3 + pika en el entorno, o usar la imagen de servicio-b:
+#   docker compose exec servicio-b python scripts/tools/publish_event.py ...
+source "$(dirname "$0")/../lib/common.sh"
+
+log "=== P04: entrega duplicada ==="
+
+# 1) Generar un pago rechazado real para tener un evento de negocio.
+crear_pedido "p04" "$(pedido_rechazo)" > "$RESULTS_DIR/p04_crear.json"
+PID=$(pedido_id_de "$RESULTS_DIR/p04_crear.json")
+esperar 3
+log "Pedido rechazo $PID -> $(consultar_pedido "$PID")"
+
+# 2) Contar efectos de la reentrega manual (detalle=REENTREGA_MANUAL).
+CUENTA() {
+    psql_db servicio_b "SELECT count(*) FROM notificaciones WHERE pedido_id='$PID' AND detalle LIKE '%REENTREGA_MANUAL%';" | tr -dc '0-9'
+}
+log "Efectos REENTREGA_MANUAL antes: $(CUENTA)"
+
+# 3) Republicar manualmente un pago.rechazado con el mismo correlacionId
+#    (nuevo eventId NO: reutilizamos el mecanismo de publish_event.py con
+#    --event-id fijo para simular reentrega del broker).
+cat > "$RESULTS_DIR/p04_evento.json" <<JSON
+{"eventId":"11111111-2222-3333-4444-555555555555","tipo":"pago.rechazado","fecha":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","correlacionId":"$PID","datos":{"motivo":"REENTREGA_MANUAL"}}
+JSON
+
+publish_event \
+    --exchange saga.events --routing-key pago.rechazado \
+    --copies 2 --file "$RESULTS_DIR/p04_evento.json"
+
+esperar 3
+DESPUES=$(CUENTA)
+log "Efectos REENTREGA_MANUAL despues de publicar 2 copias con mismo eventId: $DESPUES (esperado: 1)"
+psql_db servicio_b "SELECT tipo, detalle, creado_en FROM notificaciones WHERE pedido_id='$PID';" \
+    | tee "$RESULTS_DIR/p04_notificaciones.txt"
+
+log "P04 completo. Evidencia en $RESULTS_DIR/p04_*"
