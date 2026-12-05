@@ -63,7 +63,8 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-tricore_dev}
       EUREKA_URI: http://eureka:8761/eureka/
       SERVICIO_B_URL: http://servicio-b:8000
-      SERVICIO_C_GRPC: servicio-c:50051
+      SERVICIO_C_GRPC: servicio-c
+      SERVICIO_C_GRPC_PORT: 50051
       GRPC_TIMEOUT_MS: ${GRPC_TIMEOUT_MS:-4000}
     depends_on:
       postgres:
@@ -85,7 +86,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-tricore}:${POSTGRES_PASSWORD:-tricore_dev}@postgres:5432/servicio_b
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tricore}:${POSTGRES_PASSWORD:-tricore_dev}@postgres:5432/servicio_b
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-tricore}

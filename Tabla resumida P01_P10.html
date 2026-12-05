@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TriCore Saga - Resultados de pruebas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0c1754;--charcoal:#171417;--canvas:#f9f8f6;--paper:#fff;--cream:#f0e9e1;--mist:#eaebf8}
+  *{box-sizing:border-box}
+  body{margin:0;padding:48px 24px;background:var(--canvas);color:var(--charcoal);font:14px/1.6 Inter,system-ui,sans-serif}
+  main{max-width:1200px;margin:0 auto}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 16px}
+  h1{font:400 48px/1.1 Newsreader,Georgia,serif;margin:0 0 32px}
+  .card{background:var(--paper);border:1px solid var(--cream);border-radius:16px;overflow-x:auto}
+  table{width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed}
+  th,td{padding:16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--cream);overflow-wrap:break-word}
+  th{background:var(--navy);color:var(--paper);font-weight:500}
+  tbody tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:700;color:var(--navy)}
+  code{font:500 12px ui-monospace,Consolas,monospace;background:var(--mist);color:var(--navy);padding:1px 5px;border-radius:6px}
+  .ruta{background:none;padding:0}
+  @media (max-width:600px){h1{font-size:40px}}
+  @media print{
+    @page{size:A4 landscape;margin:10mm}
+    body{padding:0;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h1{font-size:28px;margin-bottom:16px}
+    .card{overflow:visible}
+    table{min-width:0}
+    th,td{padding:7px}
+    code{font-size:9px}
+    tr{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">TriCore Saga</p>
+<h1>Resultados de <em>las pruebas</em></h1>
+<div class="card">
+<table>
+<colgroup><col style="width:13%"><col style="width:22%"><col style="width:30%"><col style="width:19%"><col style="width:16%"></colgroup>
+<thead>
+<tr><th>Prueba</th><th>Resultado esperado</th><th>Resultado obtenido</th><th>Capturas o evidencia</th><th>Conclusión</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>P01 — Flujo exitoso</td>
+<td>Pedido y reserva confirmados; pago aprobado; auditoría correlacionada.</td>
+<td><code>CONFIRMADO</code>, <code>CONFIRMADA</code>, <code>APROBADO</code>; los tres eventos de auditoría tienen el mismo <code>correlacionId</code>.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P01</code></td>
+<td><strong>Cumple.</strong> Flujo normal coherente.</td>
+</tr>
+<tr>
+<td>P02 — Consumidor detenido</td>
+<td>Acumular mensajes mientras <code>servicio-c</code> está detenido y procesarlos al reiniciarlo.</td>
+<td>La secuencia de capturas indica 2 mensajes pendientes; los contadores guardados por el guion indican 1 antes y 0 después. La auditoría muestra eventos procesados.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P02</code></td>
+<td><strong>Cumple con discrepancia de conteo</strong> entre la secuencia y los archivos del guion.</td>
+</tr>
+<tr>
+<td>P03 — Convergencia</td>
+<td>Pedido afectado cancelado y compensado; nuevo pedido confirmado tras recuperar el consumidor.</td>
+<td>El primero quedó <code>CANCELADO</code>, reserva <code>LIBERADA</code>, sin pago; el segundo quedó <code>CONFIRMADO</code>, reserva <code>CONFIRMADA</code>, pago <code>APROBADO</code>.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P03</code></td>
+<td><strong>Cumple.</strong> Los estados convergieron tras la recuperación.</td>
+</tr>
+<tr>
+<td>P04 — Duplicado</td>
+<td>Reenviar el mismo <code>eventId</code> sin repetir el efecto de negocio.</td>
+<td>Dos copias del mismo evento; un efecto <code>REENTREGA_MANUAL</code> y una fila procesada.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P04</code></td>
+<td><strong>Cumple.</strong> La idempotencia evitó el efecto duplicado.</td>
+</tr>
+<tr>
+<td>P05 — Fallo transitorio</td>
+<td>Mostrar dos reintentos y procesamiento final con un único efecto.</td>
+<td>Se registraron dos fallos, dos reintentos, procesamiento final y una notificación.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P05</code></td>
+<td><strong>Cumple.</strong> El consumidor se recuperó dentro del límite.</td>
+</tr>
+<tr>
+<td>P06 — Fallo permanente</td>
+<td>Agotar reintentos, enviar a DLQ y procesar un evento sano posterior.</td>
+<td>DLQ subió de 0 a 1; el fallido no generó efectos y el evento sano generó uno.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P06</code></td>
+<td><strong>Cumple.</strong> DLQ aisló el mensaje sin bloquear el siguiente.</td>
+</tr>
+<tr>
+<td>P07 — Compensación</td>
+<td>Rechazar el pago tras reservar y persistir la compensación.</td>
+<td>Pedido <code>CANCELADO</code>, reserva <code>LIBERADA</code>, pago <code>RECHAZADO</code>, notificación guardada y stock restaurado de 102 a 102.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P07</code></td>
+<td><strong>Cumple.</strong> Compensación persistida y estados coherentes.</td>
+</tr>
+<tr>
+<td>P08 — Outbox</td>
+<td>Dejar eventos pendientes con RabbitMQ detenido; despacharlos y procesarlos sin duplicar efectos al recuperar el broker.</td>
+<td>Dos eventos pendientes pasaron a cero; <code>pedido.confirmado</code> se auditó una vez y hubo un pago. <strong>La reserva quedó <code>ACTIVA</code></strong> porque <code>pago.procesado</code> no está en el outbox de <code>servicio-c</code> y se perdió durante la caída.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P08</code></td>
+<td><strong>Parcial.</strong> El outbox se recuperó sin duplicar el pago; la reserva no convergió.</td>
+</tr>
+<tr>
+<td>P09 — gRPC Java→Go</td>
+<td>Demostrar el contrato, respuestas del servidor Go y uso de la respuesta en Java.</td>
+<td><code>grpcurl</code> describió el contrato; Go devolvió aprobación y rechazo. Java usó la aprobación para dejar un pedido real <code>CONFIRMADO</code> con pago <code>APROBADO</code>.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results\<wbr>capturas\<wbr>P09</code></td>
+<td><strong>Cumple.</strong> Contrato y uso real de la respuesta verificados.</td>
+</tr>
+<tr>
+<td>P10 — Go indisponible</td>
+<td>Tratar deadline/error, compensar y confirmar recuperación posterior.</td>
+<td><code>DEADLINE_EXCEEDED</code> en 4104 ms con timeout de 4 s; pedido <code>CANCELADO</code>, reserva <code>LIBERADA</code>, sin pago y stock restaurado. Tras reiniciar Go, un pedido nuevo quedó <code>CONFIRMADO</code> con pago aprobado.</td>
+<td><code class="ruta">TriCore_Saga\<wbr>results</code></td>
+<td><strong>Resultado funcional: cumple.</strong> No encontré una carpeta <code>P10</code> ni capturas P10 dentro de <code>results/capturas</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</body>
+</html>

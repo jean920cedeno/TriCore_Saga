@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,6 +26,7 @@ const (
 )
 
 type Client struct {
+	mu   sync.RWMutex
 	conn *amqp.Connection
 	ch   *amqp.Channel
 }
@@ -35,30 +37,38 @@ func Connect() (*Client, error) {
 	host := envOr("RABBITMQ_HOST", "localhost")
 	port := envOr("RABBITMQ_PORT", "5672")
 
-	var conn *amqp.Connection
-	var err error
 	for i := 0; i < 30; i++ {
-		conn, err = amqp.Dial(fmt.Sprintf("amqp://%s:%s@%s:%s/", user, pass, host, port))
+		conn, ch, err := connectOnce(user, pass, host, port)
 		if err == nil {
-			break
+			return &Client{conn: conn, ch: ch}, nil
 		}
 		time.Sleep(time.Second)
 	}
+	return nil, fmt.Errorf("rabbitmq dial: no se pudo establecer la conexion tras 30 intentos")
+}
+
+func connectOnce(user, pass, host, port string) (*amqp.Connection, *amqp.Channel, error) {
+	conn, err := amqp.Dial(fmt.Sprintf("amqp://%s:%s@%s:%s/", user, pass, host, port))
 	if err != nil {
-		return nil, fmt.Errorf("rabbitmq dial: %w", err)
+		return nil, nil, err
 	}
 	ch, err := conn.Channel()
 	if err != nil {
-		return nil, fmt.Errorf("rabbitmq channel: %w", err)
+		conn.Close()
+		return nil, nil, err
 	}
 	c := &Client{conn: conn, ch: ch}
 	if err := c.declareTopology(); err != nil {
-		return nil, err
+		ch.Close()
+		conn.Close()
+		return nil, nil, err
 	}
-	return c, nil
+	return conn, ch, nil
 }
 
 func (c *Client) Close() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if c.ch != nil {
 		c.ch.Close()
 	}
@@ -110,6 +120,12 @@ func (c *Client) Publish(tipo, routingKey, correlacionID string, datos map[strin
 		log.Printf("rabbitmq: marshal evento: %v", err)
 		return
 	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.ch == nil || c.ch.IsClosed() {
+		log.Printf("rabbitmq: canal no disponible; evento %s no publicado", tipo)
+		return
+	}
 	err = c.ch.PublishWithContext(context.Background(), Exchange, routingKey, false, false,
 		amqp.Publishing{
 			DeliveryMode: amqp.Persistent,
@@ -124,15 +140,51 @@ func (c *Client) Publish(tipo, routingKey, correlacionID string, datos map[strin
 // ConsumeAudit consume eventos de auditoria y los persiste de forma idempotente.
 func (c *Client) ConsumeAudit(db *sql.DB) {
 	for {
-		msgs, err := c.ch.Consume("c.auditoria", "c-auditoria", false, false, false, false, nil)
+		c.mu.RLock()
+		ch := c.ch
+		canalDisponible := ch != nil && !ch.IsClosed()
+		c.mu.RUnlock()
+		if !canalDisponible {
+			c.reconnect()
+			continue
+		}
+		msgs, err := ch.Consume("c.auditoria", "c-auditoria", false, false, false, false, nil)
 		if err != nil {
-			log.Printf("rabbitmq consume: %v; reintentando", err)
-			time.Sleep(5 * time.Second)
+			log.Printf("rabbitmq consume: %v; reconectando", err)
+			c.reconnect()
 			continue
 		}
 		for d := range msgs {
 			c.handleAudit(db, d)
 		}
+		log.Printf("rabbitmq consume: canal cerrado; reconectando")
+		c.reconnect()
+	}
+}
+
+func (c *Client) reconnect() {
+	user := envOr("RABBITMQ_USER", "tricore")
+	pass := envOr("RABBITMQ_PASSWORD", "tricore_dev")
+	host := envOr("RABBITMQ_HOST", "localhost")
+	port := envOr("RABBITMQ_PORT", "5672")
+	for {
+		conn, ch, err := connectOnce(user, pass, host, port)
+		if err == nil {
+			c.mu.Lock()
+			oldCh, oldConn := c.ch, c.conn
+			c.ch, c.conn = ch, conn
+			c.mu.Unlock()
+			if oldCh != nil {
+				oldCh.Close()
+			}
+			if oldConn != nil {
+				oldConn.Close()
+			}
+			log.Printf("rabbitmq: conexion y topologia recuperadas")
+			return
+		}
+		log.Printf("rabbitmq: reconexion fallida: %v; nuevo intento en 2s", err)
+		time.Sleep(2 * time.Second)
 	}
 }
 

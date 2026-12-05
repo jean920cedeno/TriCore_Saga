@@ -4,6 +4,20 @@
 
 set -euo pipefail
 
+# Importa valores del .env local sin eval (tambien tolera CRLF en Windows).
+# Las variables ya definidas en el entorno mantienen prioridad.
+ENV_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.env"
+if [[ -f "$ENV_FILE" ]]; then
+    while IFS='=' read -r env_key env_value || [[ -n "${env_key:-}" ]]; do
+        env_key="${env_key//$'\r'/}"
+        env_value="${env_value%$'\r'}"
+        [[ "$env_key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        if [[ ! -v "$env_key" ]]; then
+            export "$env_key=$env_value"
+        fi
+    done < "$ENV_FILE"
+fi
+
 GATEWAY="${GATEWAY:-http://localhost:8080}"
 API_A="${API_A:-http://localhost:8081}"
 API_B="${API_B:-http://localhost:8000}"
@@ -88,6 +102,22 @@ publish_event() {
         python3 "$tool" "$@"
     else
         docker compose cp "$tool" servicio-b:/tmp/publish_event.py
-        docker compose exec -T servicio-b python /tmp/publish_event.py "$@"
+        local -a container_args=()
+        while (($#)); do
+            if [[ "$1" == "--file" ]]; then
+                shift
+                if (($# == 0)); then
+                    log "publish_event requiere una ruta despues de --file"
+                    return 2
+                fi
+                docker compose cp "$1" servicio-b:/tmp/publish_event_payload.json
+                container_args+=(--file /tmp/publish_event_payload.json)
+                shift
+            else
+                container_args+=("$1")
+                shift
+            fi
+        done
+        docker compose exec -T servicio-b python /tmp/publish_event.py "${container_args[@]}"
     fi
 }

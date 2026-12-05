@@ -18,7 +18,9 @@ log "Pedido rechazo $PID -> $(consultar_pedido "$PID")"
 
 # 2) Contar efectos de la reentrega manual (detalle=REENTREGA_MANUAL).
 CUENTA() {
-    psql_db servicio_b "SELECT count(*) FROM notificaciones WHERE pedido_id='$PID' AND detalle LIKE '%REENTREGA_MANUAL%';" | tr -dc '0-9'
+    docker compose exec -T postgres psql -U "$PGUSER" -d servicio_b -At \
+        -c "SELECT count(*) FROM notificaciones WHERE pedido_id='$PID' AND detalle LIKE '%REENTREGA_MANUAL%';" \
+        | tr -d '[:space:]'
 }
 log "Efectos REENTREGA_MANUAL antes: $(CUENTA)"
 

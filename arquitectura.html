@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arquitectura de TriCore Saga: responsabilidades, protocolos, RabbitMQ y propiedad de datos.">
+  <title>Arquitectura · TriCore Saga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #0c1754;
+      --cobalt: #2545ff;
+      --charcoal: #171417;
+      --graphite: #222222;
+      --canvas: #f9f8f6;
+      --paper: #ffffff;
+      --cream: #f0e9e1;
+      --lavender: #eaebf8;
+      --stone: #77736f;
+      --serif: "Newsreader", Georgia, serif;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--charcoal);
+      font: 16px/1.6 var(--sans);
+    }
+    a { color: var(--cobalt); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    .skip-link {
+      position: absolute; left: 16px; top: -60px; z-index: 10;
+      padding: 10px 18px; border-radius: 100px; background: var(--navy); color: var(--paper);
+    }
+    .skip-link:focus { top: 16px; }
+    main { width: min(1200px, calc(100% - 48px)); margin: 0 auto; }
+    .masthead {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 72px; border-bottom: 1px solid var(--cream);
+    }
+    .wordmark { color: var(--navy); font-size: 16px; font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
+    .masthead nav { display: flex; gap: 24px; font-size: 14px; font-weight: 500; }
+    .masthead nav a { color: var(--graphite); text-decoration: none; }
+    .masthead nav a:hover { color: var(--cobalt); }
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(250px, .6fr);
+      gap: 48px; align-items: end; padding: 80px 0 72px;
+    }
+    .eyebrow {
+      margin: 0 0 18px; color: var(--navy); font-size: 12px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 780px; margin-bottom: 24px; color: var(--charcoal);
+      font: 400 clamp(42px, 6vw, 64px)/1.04 var(--serif); letter-spacing: -.035em;
+    }
+    h1 em, h2 em { color: var(--navy); font-weight: 400; }
+    .hero-copy { max-width: 730px; margin-bottom: 0; color: var(--graphite); font-size: 18px; line-height: 1.65; }
+    .hero-note {
+      padding: 24px; border: 1px solid var(--cream); border-radius: 16px;
+      background: var(--paper); color: var(--graphite); font-size: 14px; line-height: 1.6;
+    }
+    .hero-note strong { display: block; margin-bottom: 8px; color: var(--navy); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    section { margin-bottom: 80px; }
+    .section-heading { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 24px; }
+    .section-number { padding-top: 8px; color: var(--stone); font: 400 18px/1.2 var(--serif); }
+    h2 { margin-bottom: 8px; color: var(--navy); font: 400 clamp(30px, 4vw, 40px)/1.15 var(--serif); letter-spacing: -.025em; }
+    .section-intro { max-width: 760px; margin-bottom: 0; color: var(--graphite); }
+    .diagram-card, .table-card, .note-card {
+      overflow: hidden; border: 1px solid var(--cream); border-radius: 16px; background: var(--paper);
+    }
+    .diagram-card { padding: 20px; }
+    .diagram-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+    .diagram-scroll svg { display: block; width: 100%; min-width: 900px; height: auto; }
+    .diagram-scroll.events svg { min-width: 900px; }
+    .diagram-caption { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 18px 8px 2px; color: var(--stone); font-size: 12px; }
+    .diagram-caption span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--navy); vertical-align: 1px; }
+    .diagram-caption span:nth-child(2)::before { background: #a6a0a0; }
+    .diagram-caption span:nth-child(3)::before { background: var(--lavender); border: 1px solid var(--cream); }
+
+    svg { font-family: var(--sans); }
+    .node { fill: var(--paper); stroke: var(--cream); stroke-width: 1.5; }
+    .node-dark { fill: var(--navy); stroke: var(--navy); }
+    .node-db { fill: #fbf9f6; stroke: var(--cream); stroke-width: 1.5; }
+    .node-bus { fill: #f6f5fb; stroke: var(--cream); stroke-width: 1.5; }
+    .node-title { fill: var(--navy); font-size: 17px; font-weight: 700; }
+    .node-title-light { fill: var(--paper); font-size: 17px; font-weight: 700; }
+    .node-copy { fill: var(--graphite); font-size: 12px; }
+    .node-copy-light { fill: #eaebf8; font-size: 12px; }
+    .node-mono { fill: var(--navy); font: 11px var(--mono); }
+    .node-mono-light { fill: var(--paper); font: 11px var(--mono); }
+    .line { fill: none; stroke: var(--navy); stroke-width: 2; marker-end: url(#arrow); }
+    .line-soft { fill: none; stroke: #817a73; stroke-width: 1.7; marker-end: url(#arrow-soft); }
+    .line-dash { fill: none; stroke: #817a73; stroke-width: 1.6; stroke-dasharray: 6 6; marker-end: url(#arrow-soft); }
+    .edge-label { fill: var(--graphite); font-size: 11px; font-weight: 600; }
+    .edge-pill { fill: var(--paper); stroke: var(--cream); stroke-width: 1; }
+    .event-lines path { fill: none; stroke: var(--navy); stroke-width: 2; marker-end: url(#event-arrow); }
+    .event-lines .event-dash { stroke: #817a73; stroke-dasharray: 6 6; marker-end: url(#event-arrow-soft); }
+    .event-lines .event-soft { stroke: #817a73; marker-end: url(#event-arrow-soft); }
+
+    .table-card { overflow-x: auto; }
+    table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; }
+    th, td { padding: 20px 22px; border-bottom: 1px solid var(--cream); vertical-align: top; }
+    th { background: var(--navy); color: var(--paper); font-size: 13px; font-weight: 500; letter-spacing: .02em; }
+    td { color: var(--graphite); font-size: 14px; line-height: 1.6; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { width: 19%; color: var(--navy); font-weight: 700; }
+    td:nth-child(2) { width: 32%; }
+    td:nth-child(3) { width: 22%; }
+    td:nth-child(4) { width: 27%; }
+    code { padding: 2px 6px; border-radius: 6px; background: var(--lavender); color: var(--navy); font: 12px var(--mono); overflow-wrap: anywhere; }
+    .note-card { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding: 28px 32px; }
+    .note-label { color: var(--navy); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .note-card p { margin-bottom: 0; color: var(--graphite); }
+    .note-card strong { color: var(--navy); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 24px 0 40px; border-top: 1px solid var(--cream); color: var(--stone); font-size: 12px; }
+
+    @media (max-width: 760px) {
+      main { width: min(100% - 32px, 1200px); }
+      .masthead { align-items: flex-start; flex-direction: column; justify-content: center; gap: 8px; padding: 16px 0; }
+      .masthead nav { flex-wrap: wrap; gap: 8px 18px; }
+      .hero { grid-template-columns: 1fr; gap: 24px; padding: 56px 0; }
+      .hero-note { max-width: 480px; }
+      section { margin-bottom: 64px; }
+      .section-heading { grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
+      .diagram-card { padding: 10px; }
+      .note-card { grid-template-columns: 1fr; gap: 10px; padding: 24px; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      main { width: 100%; }
+      .masthead nav, .skip-link { display: none; }
+      .hero { padding: 28px 0; }
+      h1 { font-size: 38px; }
+      section { margin-bottom: 30px; break-inside: avoid; }
+      .diagram-scroll { overflow: visible; }
+      .diagram-scroll svg { min-width: 0; }
+      th, td { padding: 10px; }
+      footer { padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <main id="contenido">
+    <header class="masthead">
+      <a class="wordmark" href="#top">TriCore Saga</a>
+      <nav aria-label="Secciones">
+        <a href="#sincrono">Interacciones</a>
+        <a href="#eventos">RabbitMQ</a>
+        <a href="#responsabilidades">Datos y responsabilidades</a>
+      </nav>
+    </header>
+
+    <section class="hero" id="top" aria-labelledby="titulo">
+      <div>
+        <p class="eyebrow">Arquitectura · sistemas distribuidos</p>
+        <h1 id="titulo">Una saga, tres servicios y datos bajo <em>propiedad clara</em>.</h1>
+        <p class="hero-copy">TriCore coordina pedidos con llamadas síncronas para reservar inventario y procesar pagos, y con eventos RabbitMQ para propagar cambios y registrar auditoría. Cada servicio conserva su propia base lógica.</p>
+      </div>
+      <aside class="hero-note">
+        <strong>Lectura del diagrama</strong>
+        Las flechas continuas muestran llamadas y publicaciones. Las punteadas muestran descubrimiento o rutas de reintento y error. PostgreSQL comparte instancia, pero no bases de datos entre propietarios.
+      </aside>
+    </section>
+
+    <section id="sincrono" aria-labelledby="sincrono-title">
+      <div class="section-heading">
+        <div class="section-number">01 / 03</div>
+        <div>
+          <p class="eyebrow">Comandos y persistencia</p>
+          <h2 id="sincrono-title">La operación síncrona</h2>
+          <p class="section-intro">Java dirige la Saga. Reserva inventario por REST, solicita el pago por gRPC y persiste el pedido y su outbox localmente.</p>
+        </div>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-scroll" role="region" aria-label="Diagrama de llamadas síncronas y bases de datos" tabindex="0">
+          <svg viewBox="0 0 1200 625" role="img" aria-labelledby="sync-title sync-desc">
+            <title id="sync-title">Clientes, gateway, servicios y propiedad de datos</title>
+            <desc id="sync-desc">El cliente accede al gateway HTTP. El gateway enruta a los servicios A y B. A llama a B por REST y a C por gRPC. Cada servicio escribe en su base lógica independiente de PostgreSQL.</desc>
+            <defs>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#0c1754"/></marker>
+              <marker id="arrow-soft" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#817a73"/></marker>
+            </defs>
+
+            <!-- Calls and discovery -->
+            <path class="line" d="M198 300 H245"/>
+            <path class="line-soft" d="M475 270 C510 235 520 158 550 155"/>
+            <path class="line-soft" d="M475 320 H550"/>
+            <path class="line" d="M690 230 V270"/>
+            <path class="line" d="M835 170 C885 170 885 515 835 515"/>
+            <path class="line-dash" d="M358 165 V245"/>
+            <path class="line-dash" d="M460 125 C505 125 515 125 550 125"/>
+
+            <!-- Database ownership edges -->
+            <path class="line-soft" d="M835 150 H910"/>
+            <path class="line-soft" d="M835 330 H910"/>
+            <path class="line-soft" d="M835 510 H910"/>
+
+            <!-- Edge labels -->
+            <rect class="edge-pill" x="482" y="181" width="74" height="24" rx="12"/>
+            <text class="edge-label" x="519" y="197" text-anchor="middle">/api · Eureka</text>
+            <rect class="edge-pill" x="482" y="297" width="66" height="24" rx="12"/>
+            <text class="edge-label" x="515" y="313" text-anchor="middle">/b · HTTP</text>
+            <rect class="edge-pill" x="704" y="237" width="93" height="24" rx="12"/>
+            <text class="edge-label" x="750" y="253" text-anchor="middle">REST / JSON</text>
+            <rect class="edge-pill" x="847" y="330" width="76" height="24" rx="12"/>
+            <text class="edge-label" x="885" y="346" text-anchor="middle">gRPC</text>
+            <text class="edge-label" x="367" y="207">registro</text>
+
+            <!-- Nodes -->
+            <rect class="node" x="24" y="260" width="174" height="80" rx="16"/>
+            <text class="node-title" x="111" y="293" text-anchor="middle">Cliente</text>
+            <text class="node-copy" x="111" y="316" text-anchor="middle">HTTP REST · JSON</text>
+
+            <rect class="node-dark" x="245" y="245" width="230" height="110" rx="16"/>
+            <text class="node-title-light" x="270" y="278">API Gateway</text>
+            <text class="node-copy-light" x="270" y="302">:8080 · entrada HTTP</text>
+            <text class="node-mono-light" x="270" y="326">/api/**  ·  /b/**</text>
+
+            <rect class="node" x="255" y="85" width="205" height="80" rx="16"/>
+            <text class="node-title" x="280" y="118">Eureka</text>
+            <text class="node-copy" x="280" y="142">:8761 · servicio A</text>
+
+            <rect class="node-dark" x="550" y="85" width="285" height="145" rx="16"/>
+            <text class="node-title-light" x="576" y="119">Servicio A · Java</text>
+            <text class="node-copy-light" x="576" y="145">Orquesta la Saga · :8081</text>
+            <text class="node-copy-light" x="576" y="170">Pedido · compensación · outbox</text>
+            <text class="node-mono-light" x="576" y="201">JDBC → servicio_a</text>
+
+            <rect class="node" x="550" y="270" width="285" height="145" rx="16"/>
+            <text class="node-title" x="576" y="304">Servicio B · Python</text>
+            <text class="node-copy" x="576" y="330">Inventario y reservas · :8000</text>
+            <text class="node-copy" x="576" y="355">FastAPI · consumidor de pagos</text>
+            <text class="node-mono" x="576" y="386">SQLAlchemy → servicio_b</text>
+
+            <rect class="node" x="550" y="455" width="285" height="145" rx="16"/>
+            <text class="node-title" x="576" y="489">Servicio C · Go</text>
+            <text class="node-copy" x="576" y="515">Pagos gRPC · auditoría · :50051</text>
+            <text class="node-copy" x="576" y="540">Health HTTP · :8082</text>
+            <text class="node-mono" x="576" y="571">database/sql → servicio_c</text>
+
+            <rect class="node-db" x="910" y="85" width="250" height="145" rx="16"/>
+            <text class="node-title" x="934" y="118">PostgreSQL</text>
+            <text class="node-mono" x="934" y="145">DB servicio_a</text>
+            <text class="node-copy" x="934" y="171">pedidos · pedido_items</text>
+            <text class="node-copy" x="934" y="195">outbox · alertas_stock</text>
+
+            <rect class="node-db" x="910" y="270" width="250" height="145" rx="16"/>
+            <text class="node-title" x="934" y="303">PostgreSQL</text>
+            <text class="node-mono" x="934" y="330">DB servicio_b</text>
+            <text class="node-copy" x="934" y="356">inventario · reservas</text>
+            <text class="node-copy" x="934" y="380">notificaciones · event IDs</text>
+
+            <rect class="node-db" x="910" y="455" width="250" height="145" rx="16"/>
+            <text class="node-title" x="934" y="488">PostgreSQL</text>
+            <text class="node-mono" x="934" y="515">DB servicio_c</text>
+            <text class="node-copy" x="934" y="541">pagos · auditoria</text>
+            <text class="node-copy" x="934" y="565">una base lógica por servicio</text>
+          </svg>
+        </div>
+        <div class="diagram-caption"><span>Servicio A conserva el pedido y la outbox.</span><span>B y C son autoridades de sus propios datos.</span><span>PostgreSQL es una instancia compartida con bases separadas.</span></div>
+      </div>
+    </section>
+
+    <section id="eventos" aria-labelledby="events-title">
+      <div class="section-heading">
+        <div class="section-number">02 / 03</div>
+        <div>
+          <p class="eyebrow">Eventos y consumidores</p>
+          <h2 id="events-title">RabbitMQ conecta los cambios</h2>
+          <p class="section-intro">Los productores publican en el exchange topic. Las colas filtran por routing key; cada consumidor persiste el resultado en la base que posee.</p>
+        </div>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-scroll events" role="region" aria-label="Diagrama de eventos RabbitMQ y DLQ" tabindex="0">
+          <svg viewBox="0 0 1200 535" role="img" aria-labelledby="event-title event-desc">
+            <title id="event-title">Productores, exchange, colas y DLQ de RabbitMQ</title>
+            <desc id="event-desc">A, B y C publican eventos a saga.events. RabbitMQ enruta pagos a los consumidores de B, eventos seleccionados a la auditoría C y alertas de inventario al listener Java. Los reintentos agotados de las colas de pagos van por saga.dlx a saga.dlq.</desc>
+            <defs>
+              <marker id="event-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#0c1754"/></marker>
+              <marker id="event-arrow-soft" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#817a73"/></marker>
+            </defs>
+            <g class="event-lines">
+              <path d="M300 100 C350 100 365 205 420 210"/>
+              <path d="M300 225 H420"/>
+              <path d="M300 350 C355 350 365 275 420 270"/>
+              <path d="M640 205 C710 155 735 95 800 95"/>
+              <path d="M640 235 H800"/>
+              <path d="M640 265 C710 300 735 375 800 375"/>
+              <path class="event-dash" d="M800 75 C730 25 685 35 635 175"/>
+              <path class="event-soft" d="M800 120 C760 245 760 395 640 435"/>
+              <path class="event-soft" d="M640 435 H800"/>
+            </g>
+            <text class="edge-label" x="340" y="119">AMQP publish</text>
+            <text class="edge-label" x="340" y="216">AMQP publish</text>
+            <text class="edge-label" x="340" y="333">AMQP publish</text>
+            <text class="edge-label" x="687" y="143">pago.*</text>
+            <text class="edge-label" x="689" y="225">eventos seleccionados</text>
+            <text class="edge-label" x="685" y="344">inventario.stock_bajo</text>
+            <text class="edge-label" x="697" y="50">reintento ≤ 3</text>
+            <text class="edge-label" x="712" y="421">NACK agotado</text>
+
+            <rect class="node-dark" x="40" y="60" width="260" height="80" rx="16"/>
+            <text class="node-title-light" x="64" y="91">A · Outbox relay</text>
+            <text class="node-copy-light" x="64" y="116">pedido.creado · pedido.confirmado</text>
+
+            <rect class="node" x="40" y="185" width="260" height="80" rx="16"/>
+            <text class="node-title" x="64" y="216">B · FastAPI</text>
+            <text class="node-copy" x="64" y="241">reserva.* · inventario.stock_bajo</text>
+
+            <rect class="node" x="40" y="310" width="260" height="80" rx="16"/>
+            <text class="node-title" x="64" y="341">C · Go</text>
+            <text class="node-copy" x="64" y="366">pago.procesado · pago.rechazado</text>
+
+            <rect class="node-bus" x="420" y="175" width="220" height="120" rx="16"/>
+            <text class="node-title" x="445" y="214">RabbitMQ</text>
+            <text class="node-mono" x="445" y="241">saga.events</text>
+            <text class="node-copy" x="445" y="267">exchange topic · durable</text>
+
+            <rect class="node" x="800" y="40" width="350" height="105" rx="16"/>
+            <text class="node-title" x="824" y="72">Servicio B · pagos</text>
+            <text class="node-mono" x="824" y="98">b.pago_procesado · b.pago_rechazado</text>
+            <text class="node-copy" x="824" y="123">reintentos limitados · idempotencia</text>
+
+            <rect class="node" x="800" y="185" width="350" height="105" rx="16"/>
+            <text class="node-title" x="824" y="217">Servicio C · auditoría</text>
+            <text class="node-mono" x="824" y="243">c.auditoria</text>
+            <text class="node-copy" x="824" y="268">persistencia idempotente por eventId</text>
+
+            <rect class="node" x="800" y="330" width="350" height="90" rx="16"/>
+            <text class="node-title" x="824" y="363">Servicio A · alertas</text>
+            <text class="node-mono" x="824" y="390">java.stock_bajo → alertas_stock</text>
+
+            <rect class="node-bus" x="420" y="400" width="220" height="70" rx="16"/>
+            <text class="node-title" x="445" y="430">saga.dlx</text>
+            <text class="node-copy" x="445" y="452">exchange direct</text>
+
+            <rect class="node-dark" x="800" y="445" width="350" height="65" rx="16"/>
+            <text class="node-title-light" x="824" y="474">saga.dlq</text>
+            <text class="node-copy-light" x="824" y="495">mensaje no procesable / intervención</text>
+          </svg>
+        </div>
+        <div class="diagram-caption"><span>El relay A reintenta eventos persistidos localmente.</span><span>B reintenta mensajes de pago y envía los agotados a DLQ.</span><span>C publica pagos directamente; no los guarda en una outbox.</span></div>
+      </div>
+    </section>
+
+    <section id="responsabilidades" aria-labelledby="responsibilities-title">
+      <div class="section-heading">
+        <div class="section-number">03 / 03</div>
+        <div>
+          <p class="eyebrow">Límites del sistema</p>
+          <h2 id="responsibilities-title">Responsabilidades y propiedad de datos</h2>
+          <p class="section-intro">La instancia de PostgreSQL es compartida por Compose; cada servicio conserva una base lógica propia y es responsable de sus escrituras.</p>
+        </div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Componente</th>
+              <th scope="col">Responsabilidad</th>
+              <th scope="col">Protocolos e interfaces</th>
+              <th scope="col">Datos de su propiedad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Gateway</td>
+              <td>Entrada HTTP; enruta pedidos y rutas de inventario a los servicios correspondientes.</td>
+              <td><code>HTTP REST / JSON</code><br><code>/api/**</code> por Eureka; <code>/b/**</code> por DNS de Compose.</td>
+              <td>No posee datos de negocio.</td>
+            </tr>
+            <tr>
+              <td>Servicio A<br>Java / Spring</td>
+              <td>Orquesta la Saga: crea pedidos, solicita reservas y pagos, compensa fallos y despacha eventos del outbox.</td>
+              <td>REST/JSON a B; gRPC unary a C; JDBC a PostgreSQL; AMQP para outbox y alertas.</td>
+              <td><code>servicio_a</code>: <code>pedidos</code>, <code>pedido_items</code>, <code>outbox_eventos</code>, <code>alertas_stock</code>.</td>
+            </tr>
+            <tr>
+              <td>Servicio B<br>Python / FastAPI</td>
+              <td>Autoridad de inventario y reservas; procesa eventos de pago con reintentos e idempotencia; emite eventos de reserva y stock.</td>
+              <td>REST/JSON; SQLAlchemy/PostgreSQL; AMQP con Pika.</td>
+              <td><code>servicio_b</code>: <code>inventario</code>, <code>reservas</code>, <code>reserva_items</code>, <code>notificaciones</code>, <code>eventos_procesados</code>.</td>
+            </tr>
+            <tr>
+              <td>Servicio C<br>Go</td>
+              <td>Procesa pagos; consume eventos seleccionados y persiste auditoría.</td>
+              <td>Servidor gRPC según <code>pago.proto</code>; HTTP health; AMQP; SQL con <code>database/sql</code>.</td>
+              <td><code>servicio_c</code>: <code>pagos</code> y <code>auditoria</code>.</td>
+            </tr>
+            <tr>
+              <td>Eureka</td>
+              <td>Registro y descubrimiento del Servicio A para el Gateway.</td>
+              <td>HTTP de registro/descubrimiento.</td>
+              <td>No posee datos de negocio.</td>
+            </tr>
+            <tr>
+              <td>RabbitMQ</td>
+              <td>Enruta eventos entre productores y consumidores; separa mensajes no procesables en la DLQ.</td>
+              <td>AMQP <code>:5672</code>; Management HTTP <code>:15672</code>; exchanges <code>saga.events</code> y <code>saga.dlx</code>.</td>
+              <td>Colas y mensajes de transporte; no es la fuente de verdad de pedidos, inventario ni pagos.</td>
+            </tr>
+            <tr>
+              <td>PostgreSQL</td>
+              <td>Una instancia alojada por Compose con bases lógicas separadas por servicio.</td>
+              <td>Protocolo PostgreSQL; conexiones JDBC, SQLAlchemy y <code>database/sql</code>.</td>
+              <td>Almacena las bases propietarias <code>servicio_a</code>, <code>servicio_b</code> y <code>servicio_c</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="note-card" aria-label="Nota de resiliencia">
+      <div class="note-label">Nota de resiliencia</div>
+      <p>El outbox de Java protege sus eventos <code>pedido.*</code>. En P08 se observó que Go publica <code>pago.*</code> directamente; si RabbitMQ cae durante esa publicación, el evento puede perderse. En la prueba el outbox de A se recuperó, pero la reserva quedó <strong>ACTIVA</strong>. Para hacer durable el flujo completo, el evento de pago también necesita persistencia y reintento en el Servicio C.</p>
+    </aside>
+
+    <footer>
+      <span>TriCore Saga · Arquitectura lógica</span>
+      <span>Fuentes: Docker Compose, contratos gRPC y configuración de mensajería del proyecto.</span>
+    </footer>
+  </main>
+</body>
+</html>

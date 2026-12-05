@@ -1,5 +1,6 @@
 package com.tricore.pedidos.infra;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -24,7 +25,7 @@ public class InventarioClient {
     public record Item(String sku, Integer cantidad) {
     }
 
-    public record ReservaResponse(UUID reservaId, String estado) {
+    public record ReservaResponse(@JsonProperty("reserva_id") UUID reservaId, String estado) {
     }
 
     public ReservaResponse reservar(UUID pedidoId, List<Item> items) {
@@ -51,7 +52,7 @@ public class InventarioClient {
         }
     }
 
-    private record ReservaRequest(UUID pedidoId, List<Item> items) {
+    private record ReservaRequest(@JsonProperty("pedido_id") UUID pedidoId, List<Item> items) {
     }
 
     public static class ReservaException extends RuntimeException {

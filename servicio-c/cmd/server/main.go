@@ -12,6 +12,7 @@ import (
 
 	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 
 	"tricore-saga/servicio-c/internal/pagos"
 	pagopb "tricore-saga/servicio-c/internal/gen"
@@ -59,6 +60,7 @@ func main() {
 	svc := pagos.NewService(db, rmq)
 	grpcServer := grpc.NewServer()
 	pagopb.RegisterPagoServiceServer(grpcServer, svc)
+	reflection.Register(grpcServer)
 
 	lis, err := net.Listen("tcp", ":50051")
 	if err != nil {

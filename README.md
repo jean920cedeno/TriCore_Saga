@@ -136,8 +136,10 @@ bash scripts/exp/p02_consumidor_fuera.sh
 | P10 | Go indisponible | `p10_go_indisponible.sh` | `docker compose stop servicio-c` + deadline |
 
 Ver `scripts/README.md` para el detalle de cada prueba y las consultas SQL
-sugeridas. Las evidencias (logs, salidas, capturas de RabbitMQ Management en
-`http://localhost:15672`) deben recopilarse al ejecutar los guiones.
+sugeridas, incluida la lista de capturas obligatorias P01–P10 y qué resultado
+debe aparecer en cada una. Los guiones guardan logs y salidas en `results/`;
+guarde las capturas manuales en `results/capturas/`. Para RabbitMQ Management,
+use `http://localhost:15672`.
 
 ## Estado actual
 

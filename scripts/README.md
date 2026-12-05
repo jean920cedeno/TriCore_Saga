@@ -37,6 +37,37 @@ bash scripts/exp/p10_go_indisponible.sh
 > Ejecutar **en orden**: P02/P03 comparten estado; P10 deja servicio-c
 > reiniciado al final. Si algo falla, revisar `docker compose logs <servicio>`.
 
+## Capturas de pantalla obligatorias
+
+Guarde las capturas en `results/capturas/` con los nombres indicados. Tome cada
+captura cuando el script haya terminado la comprobación correspondiente; si una
+prueba requiere una pantalla distinta (por ejemplo, RabbitMQ Management), capture
+esa vista antes de continuar o detener el servicio. Mantenga visible el título
+Pxx y el dato que demuestra el resultado. No recorte identificadores, estados,
+contadores ni marcas de tiempo relevantes. Las capturas complementan los archivos
+de texto/JSON que los scripts ya guardan en `results/`.
+
+| Prueba | Archivo sugerido | Qué debe quedar visible |
+|---|---|---|
+| P01 | `P01_flujo_exitoso.png` | Salida del script con el pedido `CONFIRMADO` y la reserva `CONFIRMADA`; incluya la consulta de pago `APROBADO` y los eventos de auditoría con el mismo `correlacionId`. Puede ser una captura de terminal y otra de consultas SQL si no caben legiblemente. |
+| P02 | `P02_consumidor_pendiente.png` y `P02_consumidor_recuperado.png` | Primero, `servicio-c` detenido y el contador de `c.auditoria` antes del reinicio; después, contador tras reiniciar y registros de auditoría procesados. RabbitMQ Management puede mostrar la cola y su contador. |
+| P03 | `P03_consistencia.png` | Pedido procedente de P02 en estado `CANCELADO`/`FALLIDO`, reserva `LIBERADA` y pago ausente o rechazado; además, el segundo pedido con estado `CONFIRMADO`. |
+| P04 | `P04_idempotencia.png` | Publicación de dos copias con el mismo `eventId` y consulta de notificaciones cuyo resultado sea exactamente 1 para `REENTREGA_MANUAL`. |
+| P05 | `P05_reintentos.png` | Logs de `servicio-b` donde se vean los dos reintentos y el procesamiento final; añada la consulta que confirme una notificación. Use `docker compose logs --since=2m servicio-b` si no dejó logs en seguimiento. |
+| P06 | `P06_dlq.png` y `P06_sin_bloqueo.png` | RabbitMQ Management con `saga.dlq` mostrando el mensaje en DLQ (o salida equivalente de `cola_pending`); luego, consultas que indiquen que el mensaje fallido no creó notificación y que el evento sano posterior sí fue procesado. |
+| P07 | `P07_compensacion.png` | Consulta/salida conjunta que muestre pedido `CANCELADO`, reserva `LIBERADA`, pago `RECHAZADO` con motivo, notificación de rechazo y stock repuesto. |
+| P08 | `P08_outbox_pendiente.png` y `P08_outbox_recuperado.png` | Con RabbitMQ detenido, evento persistido en outbox con `publicado_en` nulo; tras reiniciar, evento publicado, cero pendientes y efectos finales sin duplicados. |
+| P09 | `P09_grpc_directo.png` y `P09_flujo_java_go.png` | Respuestas de `grpcurl` para aprobación y rechazo; además, salida/consulta del pedido real por API que confirma la llamada Java→Go y el pago asociado. Si hace falta, use dos capturas para las dos respuestas directas. |
+| P10 | `P10_go_indisponible.png` y `P10_recuperacion.png` | Servicio Go detenido, tiempo de respuesta/deadline y pedido compensado sin éxito falso; tras reiniciar, servicio saludable y nuevo pedido `CONFIRMADO`. |
+
+Para la evidencia de RabbitMQ, abra `http://localhost:15672`, entre en **Queues
+and Streams** y capture la cola `c.auditoria` (P02) o `saga.dlq` (P06), con el
+contador visible. Para evidencias SQL, use la terminal que ejecuta las consultas
+del script o ejecute las consultas indicadas en la sección siguiente; capture el
+resultado y la conexión/base de datos identificable. No incluya contraseñas ni
+valores de `.env` en las imágenes. Si un resultado no cabe en una captura, divídalo
+en varias imágenes conservando el prefijo Pxx.
+
 ## Detalle por prueba
 
 ### P01 — Flujo distribuido exitoso

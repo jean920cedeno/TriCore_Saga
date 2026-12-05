@@ -27,6 +27,7 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 			recibido_en TIMESTAMPTZ NOT NULL DEFAULT now()
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_pagos_pedido ON pagos(pedido_id)`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_pagos_evento_id_unique ON pagos(evento_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_auditoria_corr ON auditoria(correlacion_id)`,
 	}
 	for _, s := range stmts {

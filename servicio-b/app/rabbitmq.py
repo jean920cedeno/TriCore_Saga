@@ -59,11 +59,13 @@ def declarar_topologia(ch) -> None:
     ch.exchange_declare(exchange=EXCHANGE, exchange_type="topic", durable=True)
     ch.exchange_declare(exchange=DLX, exchange_type="direct", durable=True)
     ch.queue_declare(queue=DLQ, durable=True)
-    ch.queue_bind(queue=DLQ, exchange=DLX, routing_key="#")
     for queue, routing_key in (
         ("b.pago_procesado", "pago.procesado"),
         ("b.pago_rechazado", "pago.rechazado"),
     ):
+        # DLX es direct: hay que enlazar las claves exactas de enrutamiento;
+        # "#" solo es comodín en un exchange topic.
+        ch.queue_bind(queue=DLQ, exchange=DLX, routing_key=routing_key)
         ch.queue_declare(
             queue=queue,
             durable=True,
