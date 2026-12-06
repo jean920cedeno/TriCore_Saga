@@ -70,34 +70,40 @@ func (s *Service) ProcesarPago(ctx context.Context, req *pagopb.ProcesarPagoRequ
 		pago.Motivo = &m
 	}
 
-	// Idempotencia: si el evento_id ya existe, devolvemos el pago previo sin
+	// Idempotencia: si el evento_id ya existe, devolvemos el pago persistido sin
 	// duplicar efecto de negocio ni republicar eventos.
 	insertado, err := store.InsertPagoIdempotente(ctx, s.db, pago)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "persistencia: %v", err)
 	}
 	if !insertado {
-		log.Printf("Pago duplicado ignorado por idempotencia: eventoId=%s pedido=%s", eventoID, pedidoID)
+		persistedAprobado := pago.Estado == "APROBADO"
+		persistedMotivo := ""
+		if pago.Motivo != nil {
+			persistedMotivo = *pago.Motivo
+		}
+		log.Printf("Pago duplicado ignorado por idempotencia: requestEventId=%s correlacionId=%s pagoId=%s estado=%s",
+			eventoID, pedidoID, pago.ID, pago.Estado)
 		return &pagopb.ProcesarPagoResponse{
-			Aprobado: aprobado,
+			Aprobado: persistedAprobado,
 			PagoId:   pago.ID.String(),
-			Estado:   estado,
-			Motivo:   motivo,
+			Estado:   pago.Estado,
+			Motivo:   persistedMotivo,
 		}, nil
 	}
 
-	// Evento de negocio asincrono (fire-and-forget con logging de fallos).
+	// Evento de negocio asincrono con publisher confirms (Publish registra fallos explicitamente).
 	tipo := "pago.procesado"
 	if !aprobado {
 		tipo = "pago.rechazado"
 	}
-	s.rmq.Publish(tipo, tipo, pedidoID.String(), map[string]any{
+	_ = s.rmq.Publish(tipo, tipo, pedidoID.String(), map[string]any{
 		"pagoId": pago.ID.String(),
 		"estado": estado,
 		"motivo": motivo,
 	})
-	log.Printf("Pago %s registrado: pago=%s pedido=%s monto=%d%s motivo=%q",
-		estado, pago.ID, pedidoID, req.GetMontoCentavos(), req.GetMoneda(), motivo)
+	log.Printf("Pago %s registrado: pago=%s requestEventId=%s correlacionId=%s monto=%d%s motivo=%q",
+		estado, pago.ID, eventoID, pedidoID, req.GetMontoCentavos(), req.GetMoneda(), motivo)
 
 	return &pagopb.ProcesarPagoResponse{
 		Aprobado: aprobado,

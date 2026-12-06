@@ -63,13 +63,16 @@ public class RabbitConfig {
     }
 
     @Bean
-    RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+    RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory,
+                                  MessageConverter jsonMessageConverter) {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
+        template.setMessageConverter(jsonMessageConverter);
         template.setConfirmCallback((correlationData, ack, cause) -> {
             if (!ack) {
-                // El relay del outbox reintentara; aqui solo se registra.
+                String eventId = correlationData != null ? correlationData.getId() : "null";
                 org.slf4j.LoggerFactory.getLogger(RabbitConfig.class)
-                        .warn("NACK del broker: {}", cause != null ? cause : "sin causa");
+                        .warn("NACK del broker: eventId={} causa={}",
+                                eventId, cause != null ? cause : "sin causa");
             }
         });
         return template;

@@ -10,7 +10,7 @@ import uuid
 
 import pika
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from . import consumer, inventario, rabbitmq
 from .db import Base, SessionLocal, engine
@@ -26,9 +26,22 @@ app = FastAPI(title="Servicio B - Inventario/Reservas", version="1.0.0")
 @app.on_event("startup")
 def startup() -> None:
     Base.metadata.create_all(engine)
+    _asegurar_columnas_eventos()
     _sembrar_inventario()
     threading.Thread(target=consumer.consumer_loop, daemon=True).start()
     log.info("Servicio B iniciado")
+
+
+def _asegurar_columnas_eventos() -> None:
+    """Asegura compatibilidad de esquema en BD existentes para eventos_procesados."""
+    stmts = (
+        "ALTER TABLE eventos_procesados ADD COLUMN IF NOT EXISTS fecha VARCHAR(64)",
+        "ALTER TABLE eventos_procesados ADD COLUMN IF NOT EXISTS correlacion_id VARCHAR(64)",
+        "ALTER TABLE eventos_procesados ADD COLUMN IF NOT EXISTS datos TEXT",
+    )
+    with engine.begin() as conn:
+        for stmt in stmts:
+            conn.execute(text(stmt))
 
 
 def _sembrar_inventario() -> None:

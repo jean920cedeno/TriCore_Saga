@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,6 +53,9 @@ class EventoProcesado(Base):
 
     event_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     tipo: Mapped[str] = mapped_column(String(64), nullable=False)
+    fecha: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    correlacion_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    datos: Mapped[str | None] = mapped_column(Text, nullable=True)
     procesado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

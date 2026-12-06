@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -23,9 +24,9 @@ import java.util.UUID;
  *   2. Procesamiento de pago  -> Servicio C (Go) via gRPC unary con deadline.
  *   3. Confirmacion o compensacion (liberar reserva) si el pago falla.
  *
- * Se eligio orquestacion porque el coordinador (este servicio) conoce el orden
- * de los pasos y puede decidir la compensacion de forma centralizada; la
- * coreografia dificultaria garantizar el orden reserva -> pago -> compensacion.
+ * Cada transicion de estado local y su evento Outbox se confirman en una
+ * transaccion corta independiente para evitar retener conexiones de BD
+ * durante llamadas remotas REST/gRPC y exponer estados intermedios reales.
  */
 @Service
 public class PedidoService {
@@ -36,69 +37,104 @@ public class PedidoService {
     private final InventarioClient inventarioClient;
     private final PagoGrpcClient pagoGrpcClient;
     private final OutboxService outboxService;
+    private final TransactionTemplate transactionTemplate;
 
     public PedidoService(PedidoRepository pedidoRepository,
                          InventarioClient inventarioClient,
                          PagoGrpcClient pagoGrpcClient,
-                         OutboxService outboxService) {
+                         OutboxService outboxService,
+                         TransactionTemplate transactionTemplate) {
         this.pedidoRepository = pedidoRepository;
         this.inventarioClient = inventarioClient;
         this.pagoGrpcClient = pagoGrpcClient;
         this.outboxService = outboxService;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    @Transactional
     public Pedido crearPedido(PedidoRequest request) {
-        Pedido pedido = new Pedido(request.clienteId());
-        request.items().forEach(i -> pedido.agregarItem(new PedidoItem(i.sku(), i.cantidad())));
-        pedidoRepository.save(pedido);
+        // TX 1: crear pedido en PENDIENTE + registrar evento pedido.creado en outbox.
+        Pedido pedido = transactionTemplate.execute(status -> {
+            Pedido nuevo = new Pedido(request.clienteId());
+            request.items().forEach(i -> nuevo.agregarItem(new PedidoItem(i.sku(), i.cantidad())));
+            Pedido guardado = pedidoRepository.save(nuevo);
 
-        // Evento de inicio: queda en outbox en la misma transaccion.
-        outboxService.registrarEvento("pedido.creado", "pedido.creado", pedido.getId(),
-                Map.of("clienteId", request.clienteId(),
-                        "items", request.items().stream()
-                                .map(i -> Map.of("sku", i.sku(), "cantidad", i.cantidad()))
-                                .toList()));
+            outboxService.registrarEvento("pedido.creado", "pedido.creado", guardado.getId(),
+                    Map.of("clienteId", request.clienteId(),
+                            "items", request.items().stream()
+                                    .map(i -> Map.of("sku", i.sku(), "cantidad", i.cantidad()))
+                                    .toList()));
+            return guardado;
+        });
 
+        UUID pedidoId = pedido.getId();
         UUID reservaId = null;
         try {
-            // Paso 1: reservar inventario (REST sincrono a Python).
+            // Paso 1 (fuera de TX): reservar inventario via REST sincrono a Python.
             List<InventarioClient.Item> items = request.items().stream()
                     .map(i -> new InventarioClient.Item(i.sku(), i.cantidad()))
                     .toList();
-            InventarioClient.ReservaResponse reserva = inventarioClient.reservar(pedido.getId(), items);
+            InventarioClient.ReservaResponse reserva = inventarioClient.reservar(pedidoId, items);
             reservaId = reserva.reservaId();
-            pedido.asignarReserva(reservaId);
-            pedido.cambiarEstado(EstadoPedido.RESERVADO, null);
-            pedidoRepository.save(pedido);
-            log.info("Pedido {} reserva creada: {}", pedido.getId(), reservaId);
+            final UUID reservaConfirmadaId = reservaId;
 
-            // Paso 2: procesar pago (gRPC a Go, con deadline).
+            // TX 2: persistir reservaId y transicionar a RESERVADO antes del pago.
+            try {
+                pedido = transactionTemplate.execute(status -> {
+                    Pedido actual = obtenerPedido(pedidoId);
+                    actual.asignarReserva(reservaConfirmadaId);
+                    actual.cambiarEstado(EstadoPedido.RESERVADO, null);
+                    return pedidoRepository.save(actual);
+                });
+            } catch (RuntimeException txEx) {
+                log.error("Pedido {} fallo al persistir estado RESERVADO tras reserva {}; intentando liberar: {}",
+                        pedidoId, reservaConfirmadaId, txEx.getMessage());
+                try {
+                    inventarioClient.liberar(reservaConfirmadaId);
+                    log.info("Pedido {} reserva {} liberada tras fallo local en TX 2", pedidoId, reservaConfirmadaId);
+                } catch (InventarioClient.ReservaException libEx) {
+                    log.error("Pedido {} fallo liberacion best-effort de reserva {} tras error en TX 2: {}",
+                            pedidoId, reservaConfirmadaId, libEx.getMessage());
+                }
+                throw txEx;
+            }
+            log.info("Pedido {} reserva creada: {}", pedidoId, reservaId);
+
+            // Paso 2 (fuera de TX): procesar pago via gRPC a Go con deadline.
             UUID eventoPagoId = UUID.randomUUID();
             PagoGrpcClient.PagoResultado pago = pagoGrpcClient.procesarPago(
-                    pedido.getId(), eventoPagoId,
+                    pedidoId, eventoPagoId,
                     request.pago().montoCentavos(), request.pago().moneda(),
                     request.pago().tarjeta(), request.pago().titular());
-            pedido.asignarPago(pago.pagoId());
 
             if (pago.aprobado()) {
-                pedido.cambiarEstado(EstadoPedido.CONFIRMADO, null);
-                outboxService.registrarEvento("pedido.confirmado", "pedido.confirmado", pedido.getId(),
-                        Map.of("reservaId", reservaId.toString(), "pagoId", pago.pagoId().toString()));
-                log.info("Pedido {} CONFIRMADO (pago {})", pedido.getId(), pago.pagoId());
+                // TX 3a: confirmar pedido + encolar pedido.confirmado en outbox.
+                pedido = transactionTemplate.execute(status -> {
+                    Pedido actual = obtenerPedido(pedidoId);
+                    actual.asignarPago(pago.pagoId());
+                    actual.cambiarEstado(EstadoPedido.CONFIRMADO, null);
+                    outboxService.registrarEvento("pedido.confirmado", "pedido.confirmado", pedidoId,
+                            Map.of("reservaId", reservaConfirmadaId.toString(), "pagoId", pago.pagoId().toString()));
+                    return pedidoRepository.save(actual);
+                });
+                log.info("Pedido {} CONFIRMADO (pago {})", pedidoId, pago.pagoId());
             } else {
-                compensar(pedido, reservaId, "pago rechazado: " + pago.motivo());
+                pedido = compensar(pedidoId, reservaId, pago.pagoId(), "pago rechazado: " + pago.motivo());
             }
         } catch (InventarioClient.ReservaException | PagoGrpcClient.PagoGrpcException e) {
-            log.warn("Pedido {} fallo en saga: {}", pedido.getId(), e.getMessage());
+            log.warn("Pedido {} fallo en saga: {}", pedidoId, e.getMessage());
             if (reservaId != null) {
-                compensar(pedido, reservaId, "fallo tecnico: " + e.getMessage());
+                pedido = compensar(pedidoId, reservaId, null, "fallo tecnico: " + e.getMessage());
             } else {
-                pedido.cambiarEstado(EstadoPedido.FALLIDO, e.getMessage());
-                pedidoRepository.save(pedido);
+                // TX 2a: fallo antes de obtener reserva -> marcar FALLIDO.
+                String motivoFallo = e.getMessage();
+                pedido = transactionTemplate.execute(status -> {
+                    Pedido actual = obtenerPedido(pedidoId);
+                    actual.cambiarEstado(EstadoPedido.FALLIDO, motivoFallo);
+                    return pedidoRepository.save(actual);
+                });
             }
         }
-        return pedidoRepository.save(pedido);
+        return pedido;
     }
 
     @Transactional(readOnly = true)
@@ -108,20 +144,38 @@ public class PedidoService {
                         org.springframework.http.HttpStatus.NOT_FOUND, "Pedido no encontrado"));
     }
 
-    /** Compensacion: libera la reserva de inventario y marca el pedido CANCELADO. */
-    private void compensar(Pedido pedido, UUID reservaId, String motivo) {
+    /** Compensacion: libera la reserva fuera de TX y luego confirma CANCELADO en TX corta. */
+    private Pedido compensar(UUID pedidoId, UUID reservaId, UUID pagoId, String motivo) {
+        boolean compensacionFallida = false;
         try {
             inventarioClient.liberar(reservaId);
-            log.info("Pedido {} compensado: reserva {} liberada ({})", pedido.getId(), reservaId, motivo);
+            log.info("Pedido {} compensado: reserva {} liberada ({})", pedidoId, reservaId, motivo);
         } catch (InventarioClient.ReservaException e) {
             // La compensacion es critica: si falla, queda registrada para
             // intervencion manual / reintento (limitacion documentada en README).
+            compensacionFallida = true;
             log.error("Pedido {}: fallo la compensacion de reserva {}: {}",
-                    pedido.getId(), reservaId, e.getMessage());
-            outboxService.registrarEvento("compensacion.fallida", "compensacion.fallida",
-                    pedido.getId(), Map.of("reservaId", reservaId.toString(), "motivo", motivo));
+                    pedidoId, reservaId, e.getMessage());
         }
-        pedido.cambiarEstado(EstadoPedido.CANCELADO, motivo);
-        pedidoRepository.save(pedido);
+
+        final boolean registrarFalloCompensacion = compensacionFallida;
+        // TX 3b: transicionar a CANCELADO y registrar compensacion.fallida si aplica.
+        return transactionTemplate.execute(status -> {
+            Pedido actual = obtenerPedido(pedidoId);
+            if (pagoId != null) {
+                actual.asignarPago(pagoId);
+            }
+            actual.cambiarEstado(EstadoPedido.CANCELADO, motivo);
+            if (registrarFalloCompensacion) {
+                outboxService.registrarEvento("compensacion.fallida", "compensacion.fallida",
+                        pedidoId, Map.of("reservaId", reservaId.toString(), "motivo", motivo));
+            }
+            return pedidoRepository.save(actual);
+        });
+    }
+
+    private Pedido obtenerPedido(UUID pedidoId) {
+        return pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new IllegalStateException("Pedido no encontrado: " + pedidoId));
     }
 }

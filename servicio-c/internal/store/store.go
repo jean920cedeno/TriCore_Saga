@@ -38,8 +38,8 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	return nil
 }
 
-// InsertPagoIdempotente inserta el pago; si el evento_id ya existe, devuelve
-// el pago existente (proteccion contra doble cobro por reintento).
+// InsertPagoIdempotente inserta el pago; si el evento_id ya existe, consulta y
+// rellena el pago persistido (proteccion contra doble cobro por reintento).
 func InsertPagoIdempotente(ctx context.Context, db *sql.DB, pago *Pago) (insertado bool, err error) {
 	res, err := db.ExecContext(ctx,
 		`INSERT INTO pagos (id, pedido_id, evento_id, monto_centavos, moneda, tarjeta_masked, titular, estado, motivo)
@@ -50,6 +50,27 @@ func InsertPagoIdempotente(ctx context.Context, db *sql.DB, pago *Pago) (inserta
 	if err != nil {
 		return false, err
 	}
-	n, _ := res.RowsAffected()
-	return n == 1, nil
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	if n == 1 {
+		return true, nil
+	}
+
+	var motivo sql.NullString
+	err = db.QueryRowContext(ctx,
+		`SELECT id, estado, motivo FROM pagos WHERE evento_id = $1`,
+		pago.EventoID,
+	).Scan(&pago.ID, &pago.Estado, &motivo)
+	if err != nil {
+		return false, err
+	}
+	if motivo.Valid {
+		m := motivo.String
+		pago.Motivo = &m
+	} else {
+		pago.Motivo = nil
+	}
+	return false, nil
 }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
@@ -38,6 +39,8 @@ public class InventarioClient {
                     .body(ReservaResponse.class);
         } catch (RestClientResponseException e) {
             throw new ReservaException("servicio-b respondio " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
+        } catch (RestClientException e) {
+            throw new ReservaException("error de comunicacion con servicio-b al reservar: " + e.getMessage(), e);
         }
     }
 
@@ -49,6 +52,8 @@ public class InventarioClient {
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
             throw new ReservaException("liberar reserva " + reservaId + " fallo: " + e.getStatusCode(), e);
+        } catch (RestClientException e) {
+            throw new ReservaException("error de comunicacion con servicio-b al liberar reserva " + reservaId + ": " + e.getMessage(), e);
         }
     }
 

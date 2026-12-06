@@ -19,17 +19,22 @@ import (
 )
 
 const (
-	Exchange       = "saga.events"
-	DLX            = "saga.dlx"
-	DLQ            = "saga.dlq"
-	QueueAuditoria = "c.auditoria"
-	MaxRetries     = 3
+	Exchange              = "saga.events"
+	DLX                   = "saga.dlx"
+	DLQ                   = "saga.dlq"
+	QueueAuditoria        = "c.auditoria"
+	MaxRetries            = 3
+	publishConfirmTimeout = 1500 * time.Millisecond
+	requeueConfirmTimeout = 5 * time.Second
+	retryBackoff          = 500 * time.Millisecond
 )
 
 type Client struct {
-	mu   sync.RWMutex
-	conn *amqp.Connection
-	ch   *amqp.Channel
+	mu        sync.RWMutex
+	pubMu     sync.Mutex
+	conn      *amqp.Connection
+	pubCh     *amqp.Channel
+	consumeCh *amqp.Channel
 }
 
 func Connect() (*Client, error) {
@@ -39,78 +44,168 @@ func Connect() (*Client, error) {
 	port := envOr("RABBITMQ_PORT", "5672")
 
 	for i := 0; i < 30; i++ {
-		conn, ch, err := connectOnce(user, pass, host, port)
+		conn, pubCh, consumeCh, err := connectOnce(user, pass, host, port)
 		if err == nil {
-			return &Client{conn: conn, ch: ch}, nil
+			return &Client{conn: conn, pubCh: pubCh, consumeCh: consumeCh}, nil
 		}
 		time.Sleep(time.Second)
 	}
 	return nil, fmt.Errorf("rabbitmq dial: no se pudo establecer la conexion tras 30 intentos")
 }
 
-func connectOnce(user, pass, host, port string) (*amqp.Connection, *amqp.Channel, error) {
-	conn, err := amqp.Dial(fmt.Sprintf("amqp://%s:%s@%s:%s/", user, pass, host, port))
+func connectOnce(user, pass, host, port string) (*amqp.Connection, *amqp.Channel, *amqp.Channel, error) {
+	conn, err := amqp.DialConfig(
+		fmt.Sprintf("amqp://%s:%s@%s:%s/", user, pass, host, port),
+		amqp.Config{Dial: amqp.DefaultDial(publishConfirmTimeout)},
+	)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	ch, err := conn.Channel()
+	consumeCh, err := conn.Channel()
 	if err != nil {
 		conn.Close()
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	c := &Client{conn: conn, ch: ch}
-	if err := c.declareTopology(); err != nil {
-		ch.Close()
+	if err := declareTopology(consumeCh); err != nil {
+		consumeCh.Close()
 		conn.Close()
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return conn, ch, nil
+	pubCh, err := conn.Channel()
+	if err != nil {
+		consumeCh.Close()
+		conn.Close()
+		return nil, nil, nil, err
+	}
+	if err := pubCh.Confirm(false); err != nil {
+		pubCh.Close()
+		consumeCh.Close()
+		conn.Close()
+		return nil, nil, nil, fmt.Errorf("habilitar publisher confirms: %w", err)
+	}
+	return conn, pubCh, consumeCh, nil
 }
 
 func (c *Client) Close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.ch != nil {
-		c.ch.Close()
+	if c.pubCh != nil {
+		c.pubCh.Close()
+	}
+	if c.consumeCh != nil {
+		c.consumeCh.Close()
 	}
 	if c.conn != nil {
 		c.conn.Close()
 	}
 }
 
-func (c *Client) declareTopology() error {
-	if err := c.ch.ExchangeDeclare(Exchange, "topic", true, false, false, false, nil); err != nil {
+func declareTopology(ch *amqp.Channel) error {
+	if err := ch.ExchangeDeclare(Exchange, "topic", true, false, false, false, nil); err != nil {
 		return err
 	}
-	if err := c.ch.ExchangeDeclare(DLX, "topic", true, false, false, false, nil); err != nil {
+	if err := ch.ExchangeDeclare(DLX, "topic", true, false, false, false, nil); err != nil {
 		return err
 	}
-	if _, err := c.ch.QueueDeclare(DLQ, true, false, false, false, nil); err != nil {
+	if _, err := ch.QueueDeclare(DLQ, true, false, false, false, nil); err != nil {
 		return err
 	}
-	if err := c.ch.QueueBind(DLQ, "#", DLX, false, nil); err != nil {
+	if err := ch.QueueBind(DLQ, "#", DLX, false, nil); err != nil {
 		return err
 	}
 	// Cola de auditoria: eventos de negocio que el servicio C registra.
-	if _, err := c.ch.QueueDeclare(QueueAuditoria, true, false, false, false, amqp.Table{
+	if _, err := ch.QueueDeclare(QueueAuditoria, true, false, false, false, amqp.Table{
 		"x-dead-letter-exchange": DLX,
 	}); err != nil {
 		return err
 	}
 	for _, key := range []string{"reserva.creada", "reserva.liberada", "pedido.confirmado", "pago.procesado", "pago.rechazado"} {
-		if err := c.ch.QueueBind(QueueAuditoria, key, Exchange, false, nil); err != nil {
+		if err := ch.QueueBind(QueueAuditoria, key, Exchange, false, nil); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// Publish publica un evento de negocio de forma persistente.
-// No bloquea la operacion gRPC: los fallos de publicacion se registran
-// (limitacion documentada: servicio C no usa outbox).
-func (c *Client) Publish(tipo, routingKey, correlacionID string, datos map[string]any) {
+func (c *Client) ensurePubChannel() (*amqp.Channel, error) {
+	c.mu.RLock()
+	if c.conn != nil && !c.conn.IsClosed() && c.pubCh != nil && !c.pubCh.IsClosed() {
+		ch := c.pubCh
+		c.mu.RUnlock()
+		return ch, nil
+	}
+	c.mu.RUnlock()
+
+	c.mu.Lock()
+	if c.conn != nil && !c.conn.IsClosed() {
+		if c.pubCh != nil && !c.pubCh.IsClosed() {
+			ch := c.pubCh
+			c.mu.Unlock()
+			return ch, nil
+		}
+		newPubCh, err := c.conn.Channel()
+		if err == nil {
+			if errConfirm := newPubCh.Confirm(false); errConfirm != nil {
+				newPubCh.Close()
+				c.mu.Unlock()
+				return nil, fmt.Errorf("habilitar publisher confirms: %w", errConfirm)
+			}
+			oldPubCh := c.pubCh
+			c.pubCh = newPubCh
+			c.mu.Unlock()
+			if oldPubCh != nil {
+				oldPubCh.Close()
+			}
+			return newPubCh, nil
+		}
+	}
+	c.mu.Unlock()
+
+	// Conexion cerrada: intento unico acotado de reconexion para no bloquear gRPC.
+	if err := c.reconnectOnce(); err != nil {
+		return nil, fmt.Errorf("canal de publicacion rabbitmq no disponible: %w", err)
+	}
+	c.mu.RLock()
+	ch := c.pubCh
+	c.mu.RUnlock()
+	if ch == nil || ch.IsClosed() {
+		return nil, fmt.Errorf("canal de publicacion rabbitmq no disponible")
+	}
+	return ch, nil
+}
+
+func (c *Client) publishConfirmed(ctx context.Context, exchange, routingKey string, msg amqp.Publishing) error {
+	pubCh, err := c.ensurePubChannel()
+	if err != nil {
+		return err
+	}
+
+	c.pubMu.Lock()
+	confirm, err := pubCh.PublishWithDeferredConfirmWithContext(ctx, exchange, routingKey, false, false, msg)
+	c.pubMu.Unlock()
+	if err != nil {
+		return err
+	}
+	if confirm == nil {
+		return fmt.Errorf("confirmacion diferida nula (canal sin confirm mode)")
+	}
+
+	acked, err := confirm.WaitContext(ctx)
+	if err != nil {
+		return err
+	}
+	if !acked {
+		return fmt.Errorf("broker NACK en exchange=%q routingKey=%q", exchange, routingKey)
+	}
+	return nil
+}
+
+// Publish publica un evento de negocio de forma persistente con publisher confirms.
+// Usa un timeout acotado (1500ms) inferior al deadline gRPC del Servicio A.
+func (c *Client) Publish(tipo, routingKey, correlacionID string, datos map[string]any) error {
+	eventID := uuid.NewString()
 	payload := map[string]any{
-		"eventId":       uuid.NewString(),
+		"eventId":       eventID,
 		"tipo":          tipo,
 		"fecha":         time.Now().UTC().Format(time.RFC3339),
 		"correlacionId": correlacionID,
@@ -118,31 +213,35 @@ func (c *Client) Publish(tipo, routingKey, correlacionID string, datos map[strin
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("rabbitmq: marshal evento: %v", err)
-		return
+		log.Printf("rabbitmq: error serializando evento tipo=%s routingKey=%s eventId=%s correlacionId=%s: %v",
+			tipo, routingKey, eventID, correlacionID, err)
+		return err
 	}
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	if c.ch == nil || c.ch.IsClosed() {
-		log.Printf("rabbitmq: canal no disponible; evento %s no publicado", tipo)
-		return
-	}
-	err = c.ch.PublishWithContext(context.Background(), Exchange, routingKey, false, false,
-		amqp.Publishing{
-			DeliveryMode: amqp.Persistent,
-			ContentType:  "application/json",
-			Body:         body,
-		})
+
+	ctx, cancel := context.WithTimeout(context.Background(), publishConfirmTimeout)
+	defer cancel()
+
+	err = c.publishConfirmed(ctx, Exchange, routingKey, amqp.Publishing{
+		DeliveryMode: amqp.Persistent,
+		ContentType:  "application/json",
+		Body:         body,
+	})
 	if err != nil {
-		log.Printf("rabbitmq: fallo publicando %s: %v", tipo, err)
+		log.Printf("rabbitmq: fallo publicando/confirmando tipo=%s routingKey=%s eventId=%s correlacionId=%s: %v",
+			tipo, routingKey, eventID, correlacionID, err)
+		return err
 	}
+
+	log.Printf("rabbitmq: evento publicado (confirmado) tipo=%s routingKey=%s eventId=%s correlacionId=%s",
+		tipo, routingKey, eventID, correlacionID)
+	return nil
 }
 
 // ConsumeAudit consume eventos de auditoria y los persiste de forma idempotente.
 func (c *Client) ConsumeAudit(db *sql.DB) {
 	for {
 		c.mu.RLock()
-		ch := c.ch
+		ch := c.consumeCh
 		canalDisponible := ch != nil && !ch.IsClosed()
 		c.mu.RUnlock()
 		if !canalDisponible {
@@ -163,29 +262,40 @@ func (c *Client) ConsumeAudit(db *sql.DB) {
 	}
 }
 
-func (c *Client) reconnect() {
+func (c *Client) reconnectOnce() error {
 	user := envOr("RABBITMQ_USER", "tricore")
 	pass := envOr("RABBITMQ_PASSWORD", "tricore_dev")
 	host := envOr("RABBITMQ_HOST", "localhost")
 	port := envOr("RABBITMQ_PORT", "5672")
+	conn, pubCh, consumeCh, err := connectOnce(user, pass, host, port)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	oldPubCh, oldConsumeCh, oldConn := c.pubCh, c.consumeCh, c.conn
+	c.pubCh, c.consumeCh, c.conn = pubCh, consumeCh, conn
+	c.mu.Unlock()
+	if oldPubCh != nil {
+		oldPubCh.Close()
+	}
+	if oldConsumeCh != nil {
+		oldConsumeCh.Close()
+	}
+	if oldConn != nil {
+		oldConn.Close()
+	}
+	log.Printf("rabbitmq: conexion y topologia recuperadas")
+	return nil
+}
+
+func (c *Client) reconnect() {
 	for {
-		conn, ch, err := connectOnce(user, pass, host, port)
-		if err == nil {
-			c.mu.Lock()
-			oldCh, oldConn := c.ch, c.conn
-			c.ch, c.conn = ch, conn
-			c.mu.Unlock()
-			if oldCh != nil {
-				oldCh.Close()
-			}
-			if oldConn != nil {
-				oldConn.Close()
-			}
-			log.Printf("rabbitmq: conexion y topologia recuperadas")
+		if err := c.reconnectOnce(); err == nil {
 			return
+		} else {
+			log.Printf("rabbitmq: reconexion fallida: %v; nuevo intento en 2s", err)
+			time.Sleep(2 * time.Second)
 		}
-		log.Printf("rabbitmq: reconexion fallida: %v; nuevo intento en 2s", err)
-		time.Sleep(2 * time.Second)
 	}
 }
 
@@ -211,26 +321,29 @@ func (c *Client) handleAudit(db *sql.DB, d amqp.Delivery) {
 		if retries < MaxRetries {
 			nextRetry := retries + 1
 			if errPub := c.requeueAudit(d, nextRetry); errPub != nil {
-				log.Printf("auditoria: fallo reencolando intento %d/%d eventId=%s correlacion=%s: %v; enviando a DLQ",
-					nextRetry, MaxRetries, evento.EventID, evento.CorrelacionID, errPub)
+				log.Printf("auditoria: fallo reencolando intento %d/%d tipo=%s eventId=%s correlacionId=%s: %v; enviando a DLQ",
+					nextRetry, MaxRetries, evento.Tipo, evento.EventID, evento.CorrelacionID, errPub)
 				d.Nack(false, false)
 				return
 			}
-			log.Printf("auditoria: persistencia fallida (intento %d/%d) eventId=%s correlacion=%s: %v",
-				nextRetry, MaxRetries, evento.EventID, evento.CorrelacionID, err)
+			log.Printf("auditoria: persistencia fallida (intento %d/%d) tipo=%s eventId=%s correlacionId=%s: %v",
+				nextRetry, MaxRetries, evento.Tipo, evento.EventID, evento.CorrelacionID, err)
 			d.Ack(false)
 			return
 		}
-		log.Printf("auditoria: reintentos agotados (%d/%d) eventId=%s correlacion=%s, enviando a DLQ: %v",
-			retries, MaxRetries, evento.EventID, evento.CorrelacionID, err)
+		log.Printf("auditoria: reintentos agotados (%d/%d) tipo=%s eventId=%s correlacionId=%s, enviando a DLQ: %v",
+			retries, MaxRetries, evento.Tipo, evento.EventID, evento.CorrelacionID, err)
 		d.Nack(false, false)
 		return
 	}
 	d.Ack(false)
-	log.Printf("auditoria: %s eventId=%s correlacion=%s", evento.Tipo, evento.EventID, evento.CorrelacionID)
+	log.Printf("auditoria: evento registrado tipo=%s eventId=%s correlacionId=%s",
+		evento.Tipo, evento.EventID, evento.CorrelacionID)
 }
 
 func (c *Client) requeueAudit(d amqp.Delivery, nextRetry int) error {
+	time.Sleep(retryBackoff)
+
 	headers := amqp.Table{}
 	for k, v := range d.Headers {
 		headers[k] = v
@@ -242,14 +355,10 @@ func (c *Client) requeueAudit(d amqp.Delivery, nextRetry int) error {
 		contentType = "application/json"
 	}
 
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	if c.ch == nil || c.ch.IsClosed() {
-		return fmt.Errorf("canal rabbitmq no disponible")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), requeueConfirmTimeout)
 	defer cancel()
-	return c.ch.PublishWithContext(ctx, "", QueueAuditoria, false, false, amqp.Publishing{
+
+	return c.publishConfirmed(ctx, "", QueueAuditoria, amqp.Publishing{
 		DeliveryMode: amqp.Persistent,
 		ContentType:  contentType,
 		Headers:      headers,

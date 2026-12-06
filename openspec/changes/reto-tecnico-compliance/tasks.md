@@ -25,47 +25,47 @@
 
 ## Phase 2: Publisher Confirms & Transactional Outbox Hardening
 
-- [ ] 2.1 Wait for RabbitMQ broker publisher confirmation before marking Outbox events published in Java
+- [x] 2.1 Wait for RabbitMQ broker publisher confirmation before marking Outbox events published in Java
   - **Targets**:
     - `servicio-a/src/main/java/com/tricore/pedidos/infra/OutboxService.java`
     - `servicio-a/src/main/java/com/tricore/pedidos/config/RabbitConfig.java`
   - **Done when**: `despacharPendientes()` sends persistent JSON messages with `CorrelationData`, awaits `correlationData.getFuture().get(5, TimeUnit.SECONDS)`, marks `publicado_en` only when `confirm.isAck()` is `true`, and leaves the row pending on NACK/timeout/exception without holding a long DB transaction across broker I/O.
 
-- [ ] 2.2 Enable publisher confirms in Python `servicio-b`
+- [x] 2.2 Enable publisher confirms in Python `servicio-b`
   - **Target**: `servicio-b/app/rabbitmq.py` (`publish_event`)
   - **Done when**: `ch.confirm_delivery()` is invoked before `ch.basic_publish(...)`; unconfirmed/failed publishes log an explicit error with `eventId`, `tipo`, and `correlacionId` and raise to the caller.
 
-- [ ] 2.3 Enable publisher confirms in Go `servicio-c`
+- [x] 2.3 Enable publisher confirms in Go `servicio-c`
   - **Target**: `servicio-c/internal/rabbitmq/rabbitmq.go` (`connectOnce`, `Publish`)
   - **Done when**: `ch.Confirm(false)` is enabled on the publishing channel; `Publish()` uses `PublishWithDeferredConfirmWithContext` and waits for confirmation with a bounded timeout, logging an explicit error with `eventId`, `tipo`, and `correlacionId` on NACK or timeout.
 
 ## Phase 3: Saga Transaction Boundaries, Idempotency & Traceability
 
-- [ ] 3.1 Refactor `PedidoService.crearPedido()` to use short local transactions via `TransactionTemplate`
+- [x] 3.1 Refactor `PedidoService.crearPedido()` to use short local transactions via `TransactionTemplate`
   - **Target**: `servicio-a/src/main/java/com/tricore/pedidos/application/PedidoService.java`
   - **Done when**: `@Transactional` is removed from `crearPedido()`; each Saga state transition (`PENDIENTE` + `pedido.creado` outbox, `RESERVADO`, `CONFIRMADO` + `pedido.confirmado` outbox, `CANCELADO` + optional `compensacion.fallida` outbox, `FALLIDO`) commits in its own short `TransactionTemplate` block, and remote REST/gRPC calls execute outside DB transactions.
 
-- [ ] 3.2 Unify Python consumer idempotency and business effect in a single DB transaction and scope retries to target queue
+- [x] 3.2 Unify Python consumer idempotency and business effect in a single DB transaction and scope retries to target queue
   - **Targets**:
     - `servicio-b/app/consumer.py`
     - `servicio-b/app/inventario.py`
     - `servicio-b/app/models.py`
   - **Done when**: `_on_message()` checks/inserts `EventoProcesado` (storing `event_id`, `tipo`, `fecha`, `correlacion_id`, `datos`) and applies business mutations within one SQLAlchemy `Session` and one `db.commit()`; outbound events (`reserva.liberada`) publish only after commit; `_reencolar()` republishes to default exchange `""` with `routing_key=queue_name` so `c.auditoria` receives zero retry fan-out.
 
-- [ ] 3.3 Add `eventId` idempotency and full event metadata to Java `AlertaStock` and `StockBajoListener`
+- [x] 3.3 Add `eventId` idempotency and full event metadata to Java `AlertaStock` and `StockBajoListener`
   - **Targets**:
     - `servicio-a/src/main/java/com/tricore/pedidos/domain/AlertaStock.java`
     - `servicio-a/src/main/java/com/tricore/pedidos/repository/AlertaStockRepository.java`
     - `servicio-a/src/main/java/com/tricore/pedidos/infra/StockBajoListener.java`
   - **Done when**: `alertas_stock` persists unique `event_id`, `tipo`, `fecha`, `correlacion_id`, and `datos`; duplicate `inventario.stock_bajo` deliveries with the same `eventId` are skipped without inserting duplicate rows.
 
-- [ ] 3.4 Return original persisted payment record on duplicate `evento_id` in Go `servicio-c`
+- [x] 3.4 Return original persisted payment record on duplicate `evento_id` in Go `servicio-c`
   - **Targets**:
     - `servicio-c/internal/store/store.go` (`InsertPagoIdempotente`)
     - `servicio-c/internal/pagos/service.go` (`ProcesarPago`)
   - **Done when**: On `ON CONFLICT (evento_id) DO NOTHING` (`RowsAffected() == 0`), `InsertPagoIdempotente` queries the existing `id`, `estado`, `motivo` from `pagos` and populates `pago`; `ProcesarPago` returns the persisted `PagoId`, `Estado`, `Aprobado`, and `Motivo`.
 
-- [ ] 3.5 Standardize `eventId` and `correlacionId` logging across Java, Python, and Go
+- [x] 3.5 Standardize `eventId` and `correlacionId` logging across Java, Python, and Go
   - **Targets**:
     - `servicio-a/src/main/java/com/tricore/pedidos/infra/OutboxService.java`
     - `servicio-a/src/main/java/com/tricore/pedidos/infra/StockBajoListener.java`
