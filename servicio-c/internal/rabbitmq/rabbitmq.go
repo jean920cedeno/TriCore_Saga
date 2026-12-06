@@ -19,10 +19,11 @@ import (
 )
 
 const (
-	Exchange   = "saga.events"
-	DLX        = "saga.dlx"
-	DLQ        = "saga.dlq"
-	MaxRetries = 3
+	Exchange       = "saga.events"
+	DLX            = "saga.dlx"
+	DLQ            = "saga.dlq"
+	QueueAuditoria = "c.auditoria"
+	MaxRetries     = 3
 )
 
 type Client struct {
@@ -81,7 +82,7 @@ func (c *Client) declareTopology() error {
 	if err := c.ch.ExchangeDeclare(Exchange, "topic", true, false, false, false, nil); err != nil {
 		return err
 	}
-	if err := c.ch.ExchangeDeclare(DLX, "direct", true, false, false, false, nil); err != nil {
+	if err := c.ch.ExchangeDeclare(DLX, "topic", true, false, false, false, nil); err != nil {
 		return err
 	}
 	if _, err := c.ch.QueueDeclare(DLQ, true, false, false, false, nil); err != nil {
@@ -91,13 +92,13 @@ func (c *Client) declareTopology() error {
 		return err
 	}
 	// Cola de auditoria: eventos de negocio que el servicio C registra.
-	if _, err := c.ch.QueueDeclare("c.auditoria", true, false, false, false, amqp.Table{
+	if _, err := c.ch.QueueDeclare(QueueAuditoria, true, false, false, false, amqp.Table{
 		"x-dead-letter-exchange": DLX,
 	}); err != nil {
 		return err
 	}
 	for _, key := range []string{"reserva.creada", "reserva.liberada", "pedido.confirmado", "pago.procesado", "pago.rechazado"} {
-		if err := c.ch.QueueBind("c.auditoria", key, Exchange, false, nil); err != nil {
+		if err := c.ch.QueueBind(QueueAuditoria, key, Exchange, false, nil); err != nil {
 			return err
 		}
 	}
@@ -148,7 +149,7 @@ func (c *Client) ConsumeAudit(db *sql.DB) {
 			c.reconnect()
 			continue
 		}
-		msgs, err := ch.Consume("c.auditoria", "c-auditoria", false, false, false, false, nil)
+		msgs, err := ch.Consume(QueueAuditoria, "c-auditoria", false, false, false, false, nil)
 		if err != nil {
 			log.Printf("rabbitmq consume: %v; reconectando", err)
 			c.reconnect()
@@ -206,12 +207,86 @@ func (c *Client) handleAudit(db *sql.DB, d amqp.Delivery) {
 	}
 	if err := store.RegistrarAuditoria(context.Background(), db,
 		evento.EventID, evento.Tipo, evento.CorrelacionID, payload); err != nil {
-		log.Printf("auditoria: persistencia: %v", err)
-		d.Nack(false, true) // requeue para reintento
+		retries := retryCount(d.Headers)
+		if retries < MaxRetries {
+			nextRetry := retries + 1
+			if errPub := c.requeueAudit(d, nextRetry); errPub != nil {
+				log.Printf("auditoria: fallo reencolando intento %d/%d eventId=%s correlacion=%s: %v; enviando a DLQ",
+					nextRetry, MaxRetries, evento.EventID, evento.CorrelacionID, errPub)
+				d.Nack(false, false)
+				return
+			}
+			log.Printf("auditoria: persistencia fallida (intento %d/%d) eventId=%s correlacion=%s: %v",
+				nextRetry, MaxRetries, evento.EventID, evento.CorrelacionID, err)
+			d.Ack(false)
+			return
+		}
+		log.Printf("auditoria: reintentos agotados (%d/%d) eventId=%s correlacion=%s, enviando a DLQ: %v",
+			retries, MaxRetries, evento.EventID, evento.CorrelacionID, err)
+		d.Nack(false, false)
 		return
 	}
 	d.Ack(false)
 	log.Printf("auditoria: %s eventId=%s correlacion=%s", evento.Tipo, evento.EventID, evento.CorrelacionID)
+}
+
+func (c *Client) requeueAudit(d amqp.Delivery, nextRetry int) error {
+	headers := amqp.Table{}
+	for k, v := range d.Headers {
+		headers[k] = v
+	}
+	headers["x-retry-count"] = int32(nextRetry)
+
+	contentType := d.ContentType
+	if contentType == "" {
+		contentType = "application/json"
+	}
+
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.ch == nil || c.ch.IsClosed() {
+		return fmt.Errorf("canal rabbitmq no disponible")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return c.ch.PublishWithContext(ctx, "", QueueAuditoria, false, false, amqp.Publishing{
+		DeliveryMode: amqp.Persistent,
+		ContentType:  contentType,
+		Headers:      headers,
+		Body:         d.Body,
+	})
+}
+
+func retryCount(headers amqp.Table) int {
+	if headers == nil {
+		return 0
+	}
+	switch v := headers["x-retry-count"].(type) {
+	case int:
+		return v
+	case int8:
+		return int(v)
+	case int16:
+		return int(v)
+	case int32:
+		return int(v)
+	case int64:
+		return int(v)
+	case uint8:
+		return int(v)
+	case uint16:
+		return int(v)
+	case uint32:
+		return int(v)
+	case uint64:
+		return int(v)
+	case float32:
+		return int(v)
+	case float64:
+		return int(v)
+	default:
+		return 0
+	}
 }
 
 func envOr(key, def string) string {

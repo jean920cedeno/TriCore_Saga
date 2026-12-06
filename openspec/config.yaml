@@ -1,0 +1,28 @@
+schema: spec-driven
+
+context: |
+  Project: TriCore_Saga
+  Domain: E-commerce distributed order processing (pedido -> reserva de inventario -> pago -> confirmacion/compensacion)
+  Architecture: Polyglot orchestrated Saga with synchronous REST & gRPC plus asynchronous RabbitMQ messaging.
+  Stack:
+    - servicio-a: Java 17, Spring Boot 3.3, Spring Data JPA, Spring AMQP, gRPC client (port 8081)
+    - servicio-b: Python 3.12, FastAPI, SQLAlchemy, Pika (port 8000)
+    - servicio-c: Go 1.22, gRPC server (port 50051), HTTP health (port 8082), amqp091-go
+    - Infrastructure: RabbitMQ 3.13 (management), PostgreSQL 16 (3 isolated databases: servicio_a, servicio_b, servicio_c)
+    - Discovery & Edge: Spring Cloud Eureka (port 8761) + Spring Cloud Gateway (port 8080)
+    - Orchestration: Docker Compose (docker-compose.yml)
+  Reference Assignment: reto_tecnico_integrador.md
+
+rules:
+  architecture:
+    - Strict database ownership: services MUST NOT read or write tables belonging to another service's database.
+    - No hardcoded IP addresses: use Eureka for Java discovery and Docker Compose service DNS names for Python and Go.
+    - Preserve existing business domain (pedido, reserva, pago), REST/gRPC/event contracts, and service boundaries.
+  git:
+    - Use Conventional Commits without AI attribution or Co-Authored-By trailers.
+    - Never commit real secrets, passwords, or tokens; keep .env gitignored and maintain .env.example.
+  specs:
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY) and Given/When/Then scenarios.
+    - Reference verified repository file paths, classes, functions, and configuration keys.
+  tasks:
+    - Every task must be atomic, cite exact target files, and define verifiable completion criteria.

@@ -2,12 +2,14 @@ package com.tricore.pedidos.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,8 +26,8 @@ public class RabbitConfig {
     }
 
     @Bean
-    DirectExchange sagaDlx() {
-        return new DirectExchange(DLX);
+    TopicExchange sagaDlx() {
+        return new TopicExchange(DLX, true, false);
     }
 
     // Cola de negocio: alertas de stock bajo publicadas por el Servicio B (Python).
@@ -37,7 +39,8 @@ public class RabbitConfig {
     }
 
     @Bean
-    Binding stockBajoBinding(Queue stockBajoQueue, TopicExchange sagaEventsExchange) {
+    Binding stockBajoBinding(Queue stockBajoQueue,
+                             @Qualifier("sagaEventsExchange") TopicExchange sagaEventsExchange) {
         return BindingBuilder.bind(stockBajoQueue)
                 .to(sagaEventsExchange)
                 .with("inventario.stock_bajo");
@@ -50,8 +53,13 @@ public class RabbitConfig {
     }
 
     @Bean
-    Binding sagaDlqBinding(Queue sagaDlq, DirectExchange sagaDlx) {
+    Binding sagaDlqBinding(Queue sagaDlq, @Qualifier("sagaDlx") TopicExchange sagaDlx) {
         return BindingBuilder.bind(sagaDlq).to(sagaDlx).with("#");
+    }
+
+    @Bean
+    MessageConverter jsonMessageConverter() {
+        return new Jackson2JsonMessageConverter();
     }
 
     @Bean
