@@ -1,0 +1,493 @@
+% ==========================================================
+% UNIVERSIDAD ESTATAL PENÍNSULA DE SANTA ELENA
+% FACULTAD DE SISTEMAS Y TELECOMUNICACIONES
+% CARRERA DE INGENIERÍA DE SOFTWARE
+% ASIGNATURA: APLICACIONES DISTRIBUIDAS
+% ==========================================================
+% Informe Entregable: TriCore Saga — Reto Técnico Integrador
+% Compilación recomendada: tectonic --outdir docs docs/TriCore_Saga_Entrega.tex
+% ==========================================================
+
+\documentclass[12pt,a4paper]{article}
+
+% ==========================================================
+% PAQUETES (Compatibles con Tectonic / XeLaTeX UTF-8 nativo)
+% ==========================================================
+\usepackage{fontspec}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-noquoting]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+
+% ==========================================================
+% PALETA FORMAL EN NEGRO Y PIZARRA (formato.tex)
+% ==========================================================
+\definecolor{formalblack}{HTML}{111111}
+\definecolor{pureblack}{HTML}{000000}
+\definecolor{headerdark}{HTML}{1E293B}
+\definecolor{rowgray}{HTML}{F8FAFC}
+\definecolor{lightbg}{HTML}{F8FAFC}
+\definecolor{slateborder}{HTML}{334155}
+\definecolor{softfill}{HTML}{F1F5F9}
+\definecolor{mutedtext}{HTML}{475569}
+
+% ==========================================================
+% HIPERENLACES
+% ==========================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=pureblack,
+    urlcolor=pureblack,
+    citecolor=pureblack,
+    pdfauthor={Damian Torres, Jean Cedeno, Melanie Tomala - UPSE},
+    pdftitle={TriCore Saga: Reto Tecnico Integrador - Aplicaciones Distribuidas}
+}
+
+% ==========================================================
+% ESTILO DE SECCIONES FORMAL EN NEGRO
+% ==========================================================
+\titleformat{\section}
+{\color{formalblack}\Large\bfseries}
+{\thesection.}
+{0.45em}
+{}
+[{\vspace{1pt}\color{formalblack}\titlerule[1.0pt]}]
+
+\titlespacing*{\section}{0pt}{12pt}{8pt}
+
+\titleformat{\subsection}
+{\color{headerdark}\large\bfseries}
+{\thesubsection}
+{0.45em}
+{}
+
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+
+% ==========================================================
+% ENCABEZADOS Y PIES DE PÁGINA FORMALES
+% ==========================================================
+\pagestyle{fancy}
+\setlength{\headheight}{14.5pt}
+\fancyhf{}
+\lhead{\small\textbf{\textcolor{formalblack}{UPSE}} \textcolor{gray}{$\,\vert\,$} \textcolor{formalblack}{Aplicaciones Distribuidas}}
+\rhead{\small\textcolor{formalblack}{TriCore Saga} \textcolor{gray}{$\,\vert\,$} \textbf{\textcolor{formalblack}{Reto Técnico Integrador}}}
+\cfoot{\small\textcolor{formalblack}{Página \thepage\ de \pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+% ==========================================================
+% CAJAS, TABLAS Y LISTAS
+% ==========================================================
+\tcbset{
+    formalbox/.style={
+        enhanced,
+        colback=lightbg,
+        colframe=formalblack,
+        boxrule=0.6pt,
+        leftrule=3.5pt,
+        arc=1mm,
+        left=10pt,
+        right=10pt,
+        top=8pt,
+        bottom=8pt,
+        boxsep=0pt
+    }
+}
+
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{5.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\captionsetup{
+    font={small,rm},
+    labelfont={bf,color=formalblack},
+    textfont={color=formalblack},
+    skip=6pt
+}
+
+\setlist[itemize]{leftmargin=1.4em, itemsep=2.5pt, topsep=4pt}
+\setlist[enumerate]{leftmargin=1.6em, itemsep=2.5pt, topsep=4pt}
+\setlength{\emergencystretch}{2.5em}
+
+\graphicspath{{../}{./}}
+
+% ==========================================================
+% DOCUMENTO
+% ==========================================================
+\begin{document}
+
+% ==========================================================
+% PÁGINA 1: PORTADA INSTITUCIONAL FORMAL
+% ==========================================================
+\begin{titlepage}
+\pagenumbering{Alph}
+\thispagestyle{empty}
+\centering
+\vspace*{0.6cm}
+
+\IfFileExists{../upse.png}{%
+    \includegraphics[width=3.6cm]{../upse.png}\\[0.5cm]%
+}{%
+    \IfFileExists{upse.png}{%
+        \includegraphics[width=3.6cm]{upse.png}\\[0.5cm]%
+    }{%
+        {\Large \textbf{UPSE}}\\[0.5cm]%
+    }%
+}
+
+{\large \textbf{\textcolor{formalblack}{UNIVERSIDAD ESTATAL PENÍNSULA DE SANTA ELENA}}}\\[0.18cm]
+{\normalsize \textbf{Facultad de Sistemas y Telecomunicaciones}}\\[0.06cm]
+{\normalsize \textbf{Carrera de Ingeniería de Software}}
+
+\vspace{0.7cm}
+\noindent\rule{\textwidth}{1.0pt}
+\vspace{0.22cm}
+
+{\normalsize \textbf{APLICACIONES DISTRIBUIDAS}}
+
+\vspace{0.22cm}
+\noindent\rule{\textwidth}{1.0pt}
+\vspace{0.7cm}
+
+{\Large \textbf{Reto Técnico Integrador: Más allá de REST --- Sistemas Distribuidos Orientados a Eventos}\par}
+\vspace{0.42cm}
+{\large \textit{TriCore Saga: Mensajería Asíncrona con RabbitMQ, Coordinación Saga con Compensaciones, Transactional Outbox e Interoperabilidad Java + Python + Go (REST y gRPC)}}
+
+\vfill
+
+\begin{tabularx}{\textwidth}{@{}L{4.8cm}Y@{}}
+\textbf{Integrantes:} & \textbf{Damian Torres} (\texttt{DevTorres404}) \\
+                      & \textbf{Jean Cedeño} (\texttt{jean920cedeno}) \\
+                      & \textbf{Melanie Tomalá} (\texttt{MelanieTomala}) \\[0.25cm]
+\textbf{Asignatura:} & Aplicaciones Distribuidas \\[0.2cm]
+\textbf{Repositorio GitHub:} & \url{https://github.com/jean920cedeno/TriCore_Saga} \\[0.2cm]
+\textbf{Video de demostración:} & \texttt{[Pendiente: insertar enlace público o no listado]} \\[0.2cm]
+\textbf{Fecha de presentación:} & Diciembre de 2026 \\
+\end{tabularx}
+
+\vspace{0.6cm}
+
+\end{titlepage}
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ==========================================================
+% SECCIÓN 1: ENLACES DEL PROYECTO Y RESUMEN EJECUTIVO
+% ==========================================================
+\section{Enlaces del Proyecto y Resumen Ejecutivo}
+
+\begin{tcolorbox}[formalbox]
+\small\raggedright
+\textbf{Enlaces y artefactos del entregable:}
+\begin{itemize}
+    \item \textbf{Repositorio GitHub:} \url{https://github.com/jean920cedeno/TriCore_Saga}
+    \item \textbf{Video de demostración (YouTube):} \texttt{[Pendiente: insertar enlace público o no listado]}
+    \item \textbf{Evidencias reproducibles (P01--P10):} \texttt{docs/evidencias/p01/} a \texttt{docs/evidencias/p10/} y \texttt{docs/evidencias/entorno\_verificacion.txt} (82 archivos archivados).
+    \item \textbf{Documentación técnica y contratos:} \texttt{README.md}, \texttt{proto/pago.proto}, \texttt{docker-compose.yml} y \texttt{postman\_collection.json}.
+\end{itemize}
+\end{tcolorbox}
+
+\vspace{0.2cm}
+
+\textbf{TriCore Saga} implementa un sistema distribuido políglota orientado a eventos para el dominio de comercio electrónico (procesamiento de pedidos, reserva de inventario, cobro de pagos y auditoría). La solución integra tres microservicios escritos en tecnologías heterogéneas ---\textbf{Java 17 / Spring Boot 3.3} (\texttt{servicio-a}), \textbf{Python 3.12 / FastAPI} (\texttt{servicio-b}) y \textbf{Go 1.22 / gRPC} (\texttt{servicio-c})--- coordinados sobre \textbf{RabbitMQ 3.13}, \textbf{PostgreSQL 16} (con tres bases de datos lógicas independientes), \textbf{Spring Cloud Eureka} y \textbf{Spring Cloud Gateway}.
+
+El procesamiento de cada pedido combina tres estilos de comunicación de forma justificada: \textbf{REST} para gestión de pedidos y reservas síncronas de stock, \textbf{gRPC sobre Protobuf} (con deadline estricto de \texttt{4000 ms}) para el servicio de pagos en Go, y \textbf{mensajería asíncrona AMQP} sobre RabbitMQ con \textit{publisher confirms}, colas durables, reintentos acotados (máximo 3 intentos), Dead-Letter Exchange (\texttt{saga.dlx} tipo \texttt{topic}) y Dead-Letter Queue (\texttt{saga.dlq}). La consistencia del flujo distribuido se garantiza mediante el patrón \textbf{Saga por orquestación} con transacciones locales cortas, compensaciones persistentes de inventario y \textbf{Transactional Outbox} en el orquestador. Las 10 pruebas experimentales obligatorias (\textbf{P01--P10}) fueron ejecutadas sobre el entorno real de Docker Compose con código de salida \texttt{0}.
+
+% ==========================================================
+% SECCIÓN 2: ARQUITECTURA DE LA SOLUCIÓN Y PROPIEDAD DE DATOS
+% ==========================================================
+\section{Arquitectura de la Solución y Propiedad de Datos}
+
+\subsection{Diagrama de Arquitectura Distribuida}
+
+La Figura~\ref{fig:arquitectura} muestra la topología de componentes, protocolos de comunicación síncrona y asíncrona, registro de servicios y aislamiento de bases de datos lógicas dentro de la red de Docker Compose.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    >=Stealth,
+    node distance=1.1cm and 1.2cm,
+    svc/.style={rectangle, rounded corners=3pt, draw=formalblack, thick, fill=softfill, align=center, minimum width=3.5cm, minimum height=1.35cm, inner sep=5pt},
+    infra/.style={rectangle, rounded corners=3pt, draw=slateborder, thick, fill=white, align=center, minimum width=2.8cm, minimum height=0.95cm, inner sep=4pt},
+    db/.style={cylinder, shape border rotate=90, aspect=0.22, draw=formalblack, thick, fill=lightbg, align=center, minimum width=2.5cm, minimum height=1.1cm, inner sep=3pt, font=\sffamily\footnotesize},
+    broker/.style={rectangle, rounded corners=4pt, draw=headerdark, very thick, fill=headerdark!8, align=center, minimum width=12.6cm, minimum height=1.3cm, inner sep=6pt},
+    edgeLabel/.style={font=\sffamily\scriptsize, fill=white, inner sep=1.5pt, align=center}
+]
+    % Fila superior: Cliente, Gateway, Eureka
+    \node[infra] (client) {\textbf{Cliente HTTP}\\{\scriptsize curl / Postman / Scripts}};
+    \node[infra, right=1.3cm of client, fill=headerdark!10, draw=formalblack] (gw) {\textbf{Spring Cloud Gateway}\\{\scriptsize \texttt{:8080} (\texttt{/api/**}, \texttt{/b/**})}};
+    \node[infra, right=2.6cm of gw] (eureka) {\textbf{Eureka Server}\\{\scriptsize \texttt{:8761} (Discovery)}};
+
+    % Fila central: Servicios A, B, C
+    \node[svc, below=1.35cm of gw, xshift=-2.3cm] (svca) {\textbf{Servicio A (Java 17)}\\{\scriptsize Spring Boot 3.3 · \texttt{:8081}}\\{\scriptsize Orquestador Saga + Outbox}};
+    \node[svc, right=1.5cm of svca] (svcb) {\textbf{Servicio B (Python 3.12)}\\{\scriptsize FastAPI · \texttt{:8000}}\\{\scriptsize Inventario y Reservas}};
+    \node[svc, right=1.5cm of svcb] (svcc) {\textbf{Servicio C (Go 1.22)}\\{\scriptsize gRPC \texttt{:50051} · HTTP \texttt{:8082}}\\{\scriptsize Pagos y Auditoría}};
+
+    % Bases de datos lógicas
+    \node[db, below=0.95cm of svca] (dba) {\textbf{DB \texttt{servicio\_a}}\\{\scriptsize pedidos, outbox, alertas}};
+    \node[db, below=0.95cm of svcb] (dbb) {\textbf{DB \texttt{servicio\_b}}\\{\scriptsize inventario, reservas, eventos}};
+    \node[db, below=0.95cm of svcc] (dbc) {\textbf{DB \texttt{servicio\_c}}\\{\scriptsize pagos, auditoria}};
+
+    % Broker RabbitMQ
+    \node[broker, below=1.0cm of dbb] (rmq) {%
+        \textbf{RabbitMQ 3.13} (\texttt{:5672} AMQP · \texttt{:15672} Management UI)\\[2pt]
+        {\footnotesize Exchange \texttt{saga.events} (\texttt{topic}, durable) \quad$\vert$\quad DLX \texttt{saga.dlx} (\texttt{topic}) $\rightarrow$ \texttt{saga.dlq} (\texttt{\#}) \quad$\vert$\quad \textit{Publisher Confirms} activos}
+    };
+
+    % Flechas superiores
+    \draw[->, thick] (client) -- node[edgeLabel, above] {HTTP} (gw);
+    \draw[<->, dashed, draw=slateborder] (gw) -- node[edgeLabel, above] {Registro / Lookup} (eureka);
+    \draw[->, thick] (gw.south) |- ++(-0.5,-0.45) -| node[edgeLabel, pos=0.25, above] {\texttt{/api/**}} (svca.north);
+    \draw[->, thick, draw=slateborder] (gw.south) |- ++(0.5,-0.45) -| node[edgeLabel, pos=0.25, above] {\texttt{/b/**}} (svcb.north);
+    \draw[->, dashed, draw=slateborder] (svca.north east) -- (eureka.south west);
+
+    % Flechas síncronas entre servicios
+    \draw[<->, thick] (svca.east) -- node[edgeLabel, above] {REST\\\texttt{/reservas}} (svcb.west);
+    \draw[->, very thick, draw=headerdark] (svca.north) .. controls +(2.0,1.1) and +(-2.0,1.1) .. node[edgeLabel, above] {gRPC \texttt{PagoService} (\texttt{.proto}, deadline 4 s)} (svcc.north);
+
+    % Conexiones a BD
+    \draw[<->, thick] (svca) -- (dba);
+    \draw[<->, thick] (svcb) -- (dbb);
+    \draw[<->, thick] (svcc) -- (dbc);
+
+    % Conexiones AMQP (rodeando las BD por los costados)
+    \draw[<->, thick, draw=headerdark] (svca.west) -- ++(-0.65,0) |- node[edgeLabel, pos=0.25, left] {Outbox +\\Consume} (rmq.west);
+    \draw[<->, thick, draw=headerdark] (svcb.south east) -- ++(0.35,-0.35) |- ([xshift=0.9cm]rmq.north);
+    \draw[<->, thick, draw=headerdark] (svcc.east) -- ++(0.65,0) |- node[edgeLabel, pos=0.25, right] {Publica +\\Audita} (rmq.east);
+\end{tikzpicture}%
+}
+\caption{Arquitectura general de TriCore Saga: API Gateway, registro Eureka, comunicación síncrona REST/gRPC, propiedad exclusiva de bases de datos lógicas en PostgreSQL 16 y mensajería asíncrona sobre RabbitMQ.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Topología de Mensajería en RabbitMQ}
+
+La Figura~\ref{fig:rabbitmq} detalla los exchanges, colas durables, bindings, política de reintentos acotados y enrutamiento hacia la cola de mensajes muertos (\texttt{saga.dlq}). Los consumidores de Python y Go republican reintentos directamente hacia su propia cola mediante el exchange por defecto (\texttt{""}), evitando \textit{fan-out} hacia colas vecinas como \texttt{c.auditoria}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    >=Stealth,
+    ex/.style={diamond, aspect=2.1, draw=formalblack, very thick, fill=headerdark!10, align=center, inner sep=3pt},
+    q/.style={rectangle, rounded corners=2pt, draw=formalblack, thick, fill=softfill, align=center, minimum width=3.4cm, minimum height=0.82cm, inner sep=4pt},
+    dlq/.style={rectangle, rounded corners=2pt, draw=headerdark, very thick, fill=headerdark!14, align=center, minimum width=3.2cm, minimum height=0.95cm, inner sep=4pt},
+    lbl/.style={font=\sffamily\scriptsize, fill=white, inner sep=1pt}
+]
+    \node[ex] (events) {\textbf{\texttt{saga.events}}\\{\scriptsize topic · durable}};
+
+    \node[q, right=3.5cm of events, yshift=2.0cm] (qjava) {\textbf{\texttt{java.stock\_bajo}}\\{\scriptsize Servicio A · máx. 3 intentos}};
+    \node[q, right=3.5cm of events, yshift=0.65cm] (qbproc) {\textbf{\texttt{b.pago\_procesado}}\\{\scriptsize Servicio B · \texttt{x-retry-count} $\le 3$}};
+    \node[q, right=3.5cm of events, yshift=-0.65cm] (qbrech) {\textbf{\texttt{b.pago\_rechazado}}\\{\scriptsize Servicio B · \texttt{x-retry-count} $\le 3$}};
+    \node[q, right=3.5cm of events, yshift=-2.0cm] (qcaud) {\textbf{\texttt{c.auditoria}}\\{\scriptsize Servicio C · \texttt{x-retry-count} $\le 3$}};
+
+    \node[ex, right=2.4cm of qbproc, yshift=-0.65cm] (dlx) {\textbf{\texttt{saga.dlx}}\\{\scriptsize topic · durable}};
+    \node[dlq, right=1.5cm of dlx] (dlq) {\textbf{\texttt{saga.dlq}}\\{\scriptsize Binding: \texttt{\#}}\\{\scriptsize Inspección operativa}};
+
+    \draw[->, thick] (events.east) -- ++(0.35,0) |- node[lbl, pos=0.72, above=1.5pt] {\texttt{inventario.stock\_bajo}} (qjava.west);
+    \draw[->, thick] (events.east) -- ++(0.35,0) |- node[lbl, pos=0.72, above=1.5pt] {\texttt{pago.procesado}} (qbproc.west);
+    \draw[->, thick] (events.east) -- ++(0.35,0) |- node[lbl, pos=0.72, below=1.5pt] {\texttt{pago.rechazado}} (qbrech.west);
+    \draw[->, thick] (events.east) -- ++(0.35,0) |- node[lbl, pos=0.72, below=1.5pt] {\texttt{reserva.*, pedido.confirmado, pago.*}} (qcaud.west);
+
+    \draw[->, dashed, thick, draw=slateborder] (qjava.east) -| node[lbl, pos=0.25, above] {NACK (\texttt{requeue=false})} (dlx.north);
+    \draw[->, dashed, thick, draw=slateborder] (qbproc.east) -- ++(0.55,0) |- (dlx.west);
+    \draw[->, dashed, thick, draw=slateborder] (qbrech.east) -- ++(0.55,0) |- (dlx.west);
+    \draw[->, dashed, thick, draw=slateborder] (qcaud.east) -| node[lbl, pos=0.25, below] {Reintentos agotados} (dlx.south);
+
+    \draw[->, very thick, draw=headerdark] (dlx.east) -- node[lbl, above] {\texttt{\#}} (dlq.west);
+\end{tikzpicture}%
+}
+\caption{Topología de exchanges, colas durables, bindings y Dead-Letter Queue en RabbitMQ.}
+\label{fig:rabbitmq}
+\end{figure}
+
+\subsection{Componentes, Protocolos y Propiedad de Datos}
+
+PostgreSQL 16 ejecuta en un contenedor dedicado, pero inicializa tres bases de datos lógicas separadas (\texttt{infra/postgres/init.sql}). Cada microservicio es propietario exclusivo de su esquema y ningún servicio accede directamente a las tablas de otro.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{2.6cm}Y L{3.6cm}@{}}
+\toprule[1.2pt]
+\rowcolor{headerdark}
+\textcolor{white}{\textbf{Componente}} &
+\textcolor{white}{\textbf{Tecnología / Puerto}} &
+\textcolor{white}{\textbf{Responsabilidad principal}} &
+\textcolor{white}{\textbf{Base lógica y tablas}} \\
+\midrule[0.8pt]
+\textbf{Eureka} & Spring Cloud (\texttt{:8761}) & Registro y descubrimiento dinámico de \texttt{servicio-a} y \texttt{gateway}. & Sin persistencia de negocio. \\
+\rowcolor{rowgray}
+\textbf{API Gateway} & Spring Cloud Gateway (\texttt{:8080}) & Punto de entrada HTTP único (\texttt{/api/**} vía Eureka hacia A; \texttt{/b/**} vía DNS Compose hacia B). & Sin persistencia de negocio. \\
+\textbf{Servicio A} & Java 17 · Spring Boot 3.3 (\texttt{:8081}) & Orquestador Saga (\texttt{TransactionTemplate}), autoridad de pedidos, Transactional Outbox y alertas de stock. & \texttt{servicio\_a}: \texttt{pedidos}, \texttt{pedido\_items}, \texttt{outbox\_eventos}, \texttt{alertas\_stock}. \\
+\rowcolor{rowgray}
+\textbf{Servicio B} & Python 3.12 · FastAPI (\texttt{:8000}) & Autoridad de inventario y reservas; compensación idempotente (\texttt{FOR UPDATE}); consumidor de eventos de pago. & \texttt{servicio\_b}: \texttt{inventario}, \texttt{reservas}, \texttt{reserva\_items}, \texttt{notificaciones}, \texttt{eventos\_procesados}. \\
+\textbf{Servicio C} & Go 1.22 · gRPC (\texttt{:50051}) + HTTP (\texttt{:8082}) & Servidor gRPC \texttt{PagoService} (con reflexión), productor de eventos \texttt{pago.*} y consumidor de auditoría. & \texttt{servicio\_c}: \texttt{pagos}, \texttt{auditoria}. \\
+\rowcolor{rowgray}
+\textbf{RabbitMQ} & RabbitMQ 3.13 (\texttt{:5672} / \texttt{:15672}) & Broker AMQP durable con \texttt{saga.events}, \texttt{saga.dlx} (\texttt{topic}) y \texttt{saga.dlq} (\texttt{\#}). & Colas durables y mensajes persistentes (\texttt{delivery\_mode=2}). \\
+\bottomrule[1.2pt]
+\end{tabularx}
+\caption{Componentes del sistema, puertos expuestos, responsabilidades y propiedad estricta de datos.}
+\label{tab:componentes}
+\end{table}
+
+\subsection{Comparación de Protocolos y Garantía del Transactional Outbox}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}Y Y Y@{}}
+\toprule[1.2pt]
+\rowcolor{headerdark}
+\textcolor{white}{\textbf{Dimensión}} &
+\textcolor{white}{\textbf{REST / HTTP (\texttt{A $\leftrightarrow$ B})}} &
+\textcolor{white}{\textbf{gRPC / Protobuf (\texttt{A $\rightarrow$ C})}} &
+\textcolor{white}{\textbf{RabbitMQ AMQP (\texttt{A / B / C})}} \\
+\midrule[0.8pt]
+\textbf{Acoplamiento} & Síncrono; requiere disponibilidad inmediata de B para reservar o liberar stock. & Síncrono unary con deadline estricto (\texttt{4000 ms}) y stubs tipados desde \texttt{pago.proto}. & Desacoplado en tiempo; tolera caídas temporales de consumidores con colas durables. \\
+\rowcolor{rowgray}
+\textbf{Contrato y errores} & JSON + códigos HTTP (\texttt{201}, \texttt{404}, \texttt{409} stock insuficiente). & Binario HTTP/2; separa rechazo de negocio (\texttt{OK} + \texttt{RECHAZADO}) de fallo técnico (\texttt{DEADLINE\_EXCEEDED}). & Sobre JSON común (\texttt{eventId}, \texttt{correlacionId}); ACK manual, máx. 3 reintentos y DLQ. \\
+\textbf{Rol en la Saga} & Reservar y liberar inventario de forma inmediata y transaccional. & Validación crítica de pago entre Java y Go con baja latencia. & Propagación de eventos (\texttt{pago.*}, \texttt{reserva.*}, \texttt{pedido.*}, \texttt{inventario.stock\_bajo}). \\
+\bottomrule[1.2pt]
+\end{tabularx}
+\caption{Comparación de los tres estilos de comunicación empleados en TriCore Saga.}
+\label{tab:protocolos}
+\end{table}
+
+\begin{tcolorbox}[formalbox]
+\textbf{Garantía \textit{at-least-once} del Transactional Outbox ante caída tras publicar:}
+\texttt{OutboxService} persiste los eventos de dominio (\texttt{pedido.creado}, \texttt{pedido.confirmado}, \texttt{compensacion.fallida}) en \texttt{outbox\_eventos} dentro de la misma transacción local que muta el pedido. El despachador envía cada mensaje con \texttt{CorrelationData}, espera la confirmación del broker (\textit{publisher confirm} de 5 s) fuera de una transacción de BD abierta y marca \texttt{publicado\_en} solo tras recibir ACK. Si \texttt{servicio-a} cae justo después de recibir el ACK del broker y antes de actualizar \texttt{publicado\_en}, al reiniciarse republicará el evento con el mismo \texttt{eventId} (entrega \textit{at-least-once}). Todos los consumidores absorben duplicados mediante idempotencia persistida por \texttt{eventId} (\texttt{eventos\_procesados} en Python, \texttt{auditoria.event\_id} con \texttt{ON CONFLICT DO NOTHING} en Go y \texttt{alertas\_stock.event\_id UNIQUE} en Java), asegurando un único efecto de negocio.
+\end{tcolorbox}
+
+% ==========================================================
+% SECCIÓN 3: RESULTADOS DE LAS PRUEBAS EXPERIMENTALES (P01--P10)
+% ==========================================================
+\section{Resultados de las Pruebas Experimentales Obligatorias (P01--P10)}
+
+Las diez pruebas obligatorias fueron ejecutadas en vivo contra el entorno completo de Docker Compose, generando \textbf{82 archivos de evidencia} archivados en el repositorio (\texttt{docs/evidencias/p01/} a \texttt{docs/evidencias/p10/}). La Tabla~\ref{tab:pruebas} resume los resultados verificados para cada escenario.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.7cm}L{2.15cm}Y L{3.05cm}C{1.0cm}@{}}
+\toprule[1.2pt]
+\rowcolor{headerdark}
+\textcolor{white}{\textbf{ID}} &
+\textcolor{white}{\textbf{Escenario}} &
+\textcolor{white}{\textbf{Resultado verificado en ejecución en vivo}} &
+\textcolor{white}{\textbf{Evidencia archivada}} &
+\textcolor{white}{\textbf{Estado}} \\
+\midrule[0.8pt]
+\textbf{P01} & Flujo distribuido exitoso & Pedido \texttt{CONFIRMADO}, reserva \texttt{CONFIRMADA}, pago \texttt{APROBADO} (\texttt{2599} centavos) y 3 eventos correlacionados registrados en \texttt{servicio\_c.auditoria}. & \texttt{docs/evidencias/p01/} (6 archivos) & \textbf{OK} \\
+\rowcolor{rowgray}
+\textbf{P02} & Consumidor fuera de servicio & Con \texttt{servicio-c} detenido, la cola \texttt{c.auditoria} retuvo \texttt{1} mensaje pendiente; tras reiniciar el servicio, la cola drenó a \texttt{0} y se auditaron \texttt{reserva.creada} y \texttt{reserva.liberada}. & \texttt{docs/evidencias/p02/} (5 archivos) & \textbf{OK} \\
+\textbf{P03} & Recuperación y consistencia & Pedido de P02 verificado en \texttt{CANCELADO} con reserva \texttt{LIBERADA} y \texttt{0} pagos; nuevo pedido posterior cerró en \texttt{CONFIRMADO} sin inconsistencias. & \texttt{docs/evidencias/p03/} (7 archivos) & \textbf{OK} \\
+\rowcolor{rowgray}
+\textbf{P04} & Entrega duplicada (idempotencia) & Ejecutado 2 veces con UUID único por corrida (\texttt{868b3078-...}, \texttt{ddb151ee-...}): 2 copias con idéntico \texttt{eventId} generaron exactamente \texttt{1} notificación \texttt{REENTREGA\_MANUAL} y \texttt{1} fila en \texttt{eventos\_procesados}. & \texttt{docs/evidencias/p04/} (5 archivos) & \textbf{OK} \\
+\textbf{P05} & Error transitorio en consumo & Header \texttt{x-simular-fallos=2} ejecutó 2 reintentos registrados con \texttt{eventId} y \texttt{correlacionId}, logrando procesamiento exitoso final con \texttt{1} único efecto. & \texttt{docs/evidencias/p05/} (5 archivos) & \textbf{OK} \\
+\rowcolor{rowgray}
+\textbf{P06} & Mensaje no procesable (DLQ) & Header \texttt{x-simular-fallos=99} agotó \texttt{MAX\_REINTENTOS=3}, movió el mensaje a \texttt{saga.dlq} (\texttt{0 $\rightarrow$ 1}) con \texttt{0} efectos del fallido y \texttt{1} efecto del evento sano posterior. & \texttt{docs/evidencias/p06/} (8 archivos) & \textbf{OK} \\
+\textbf{P07} & Saga y compensación & Tarjeta de rechazo produjo pago \texttt{RECHAZADO} (\texttt{TARJETA\_RECHAZADA}), reserva \texttt{LIBERADA}, pedido \texttt{CANCELADO} y reposición real de stock en \texttt{SKU-003} (\texttt{100 $\rightarrow$ 100}). & \texttt{docs/evidencias/p07/} (9 archivos) & \textbf{OK} \\
+\rowcolor{rowgray}
+\textbf{P08} & Caída de RabbitMQ / Outbox & Con RabbitMQ detenido se acumularon \texttt{2} filas pendientes en \texttt{outbox\_eventos}; al reiniciar el broker pasaron a \texttt{0} pendientes, \texttt{pedido.confirmado} se auditó \texttt{1} vez con \texttt{1} pago. Limitación documentada: la reserva quedó \texttt{ACTIVA} porque \texttt{servicio-c} no tiene outbox propio. & \texttt{docs/evidencias/p08/} (11 archivos) & \textbf{OK} \\
+\textbf{P09} & Interoperabilidad gRPC Java--Go & \texttt{grpcurl} describió \texttt{PagoService} por reflexión; Go respondió \texttt{APROBADO} y \texttt{RECHAZADO} directamente; el pedido real Java$\rightarrow$Go cerró \texttt{CONFIRMADO} con pago \texttt{APROBADO}. & \texttt{docs/evidencias/p09/} (11 archivos) & \textbf{OK} \\
+\rowcolor{rowgray}
+\textbf{P10} & Indisponibilidad de Go (gRPC) & Con Go detenido, Java falló por \texttt{DEADLINE\_EXCEEDED} en \texttt{4254 ms} (deadline \texttt{4000 ms}), dejó el pedido \texttt{CANCELADO}, reserva \texttt{LIBERADA}, \texttt{0} pagos y stock restaurado (\texttt{SKU-001: 89$\rightarrow$89}, \texttt{SKU-002: 95$\rightarrow$95}). Tras reiniciar Go, \texttt{/health} respondió OK y el pedido de recuperación cerró \texttt{CONFIRMADO} en $\sim$\texttt{21 ms}. & \texttt{docs/evidencias/p10/} (15 archivos) & \textbf{OK} \\
+\bottomrule[1.2pt]
+\end{tabularx}
+\caption{Resumen de resultados verificados en la ejecución en vivo de las pruebas obligatorias P01--P10.}
+\label{tab:pruebas}
+\end{table}
+
+\begin{tcolorbox}[formalbox]
+\textbf{Verificación del entorno limpio (\texttt{docs/evidencias/entorno\_verificacion.txt}):}
+Se archivó la verificación integral del despliegue Docker Compose junto con los \textbf{82 archivos de evidencia} de P01--P10: los 7 contenedores saludables, \texttt{servicio-a} respondiendo en el puerto \texttt{8081} (directo y vía Gateway \texttt{8080}) y registrado en Eureka, el exchange \texttt{saga.dlx} declarado como tipo \texttt{topic} con binding \texttt{\#} hacia \texttt{saga.dlq}, y \textbf{0 bucles de reencolado infinito} en Java, Python y Go.
+\end{tcolorbox}
+
+% ==========================================================
+% SECCIÓN 4: TABLA DE PARTICIPACIÓN DEL EQUIPO
+% ==========================================================
+\section{Tabla de Participación del Equipo}
+
+La Tabla~\ref{tab:participacion} documenta la distribución de responsabilidades técnicas, commits verificables en el historial Git del repositorio y la sección correspondiente al video demostrativo.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}L{2.55cm}Y L{2.75cm}C{2.05cm}@{}}
+\toprule[1.2pt]
+\rowcolor{headerdark}
+\textcolor{white}{\textbf{Integrante}} &
+\textcolor{white}{\textbf{Usuario GitHub}} &
+\textcolor{white}{\textbf{Responsabilidades principales}} &
+\textcolor{white}{\textbf{Commits relevantes}} &
+\textcolor{white}{\textbf{Tramo video}} \\
+\midrule[0.8pt]
+\textbf{Jean Cedeño} & \texttt{jean920cedeno} & Arquitectura base tri-servicio (Java, Python y Go), infraestructura Docker Compose, PostgreSQL y RabbitMQ, guiones experimentales iniciales y vistas HTML de apoyo. & \texttt{49725ee}..\texttt{522b7bc} & \texttt{[Pendiente]} \\
+\rowcolor{rowgray}
+\textbf{Damian Torres} & \texttt{DevTorres404} & Especificación OpenSpec, alineación de puerto \texttt{8081}, migración de \texttt{saga.dlx} a \texttt{topic}, \textit{publisher confirms} y Outbox confirmado, transacciones cortas de la Saga (\texttt{TransactionTemplate}), idempotencia atómica, corrección gRPC \texttt{NettyChannelBuilder}/DNS TTL y verificación en vivo P01--P10. & \texttt{82c5af9}, \texttt{6fa3fd0}, commit de verificación en vivo & \texttt{[Pendiente]} \\
+\textbf{Melanie Tomalá} & \texttt{MelanieTomala} & Corrección de scripts P01--P10 (\texttt{crear\_pedido}, UUID parametrizado en P04, \texttt{MSYS\_NO\_PATHCONV}), documentación técnica completa (\texttt{README.md}, \texttt{docs/evidencias/README.md}) e informe técnico final. & \texttt{a853b83} & \texttt{[Pendiente]} \\
+\bottomrule[1.2pt]
+\end{tabularx}
+\caption{Participación y trazabilidad de contribuciones del equipo en \texttt{jean920cedeno/TriCore\_Saga}.}
+\label{tab:participacion}
+\end{table}
+
+% ==========================================================
+% SECCIÓN 5: CONCLUSIÓN TÉCNICA, PROBLEMAS RESUELTOS Y LIMITACIONES
+% ==========================================================
+\section{Conclusión Técnica, Problemas Resueltos y Limitaciones}
+
+\subsection{Problemas de Ingeniería Identificados y Resueltos}
+
+Durante la auditoría técnica y las pruebas en vivo sobre Docker Compose se detectaron y corrigieron ocho defectos críticos de sistemas distribuidos:
+
+\begin{enumerate}
+    \raggedright
+    \item \textbf{Desalineación del puerto de \texttt{servicio-a} (\texttt{8081}):} El servicio escuchaba en un puerto inconsistente respecto a Docker Compose y a los scripts; se estandarizó \texttt{SERVER\_PORT:8081} verificando respuesta directa y a través del API Gateway (\texttt{8080}).
+    \item \textbf{Incompatibilidad de \texttt{saga.dlx} (\texttt{direct} vs. \texttt{topic}):} El exchange de dead-letter difería entre servicios e impedía el enrutamiento universal con \texttt{\#}; se unificó como \texttt{topic} durable en Java, Python y Go con binding \texttt{\#} hacia \texttt{saga.dlq}.
+    \item \textbf{Publicaciones sin confirmación del broker:} El Outbox de Java y los publicadores de Python y Go no esperaban confirmación AMQP; se habilitaron \textit{publisher confirms} con timeouts acotados (\texttt{5 s} en Java, \texttt{confirm\_delivery()} en Python y \texttt{1.5 s} en Go) y marcado condicional de \texttt{publicado\_en} solo tras ACK.
+    \item \textbf{Bucles infinitos de reencolado en Java y Go:} Se configuró \texttt{Jackson2JsonMessageConverter}, reintentos acotados (\texttt{max-attempts: 3}, \texttt{default-requeue-rejected: false}) en Spring AMQP y reintentos dirigidos con \texttt{x-retry-count} (\texttt{MaxRetries = 3}) en Go antes de emitir \texttt{Nack(false, false)} hacia la DLQ.
+    \item \textbf{Transacción larga \texttt{@Transactional} ocultando estados intermedios:} \texttt{PedidoService.crearPedido()} mantenía abierta la transacción durante llamadas REST y gRPC; se refactorizó con \texttt{TransactionTemplate} en transacciones locales cortas (\texttt{PENDIENTE}, \texttt{RESERVADO}, \texttt{CONFIRMADO}/\texttt{CANCELADO}), ejecutando E/S remota fuera de transacción.
+    \item \textbf{Condición de carrera en doble reposición de stock:} Se protegió la liberación de reservas en \texttt{servicio-b} con bloqueo pesimista \texttt{SELECT ... FOR UPDATE} y verificación atómica de estado junto con \texttt{eventos\_procesados} en una única transacción SQLAlchemy.
+    \item \textbf{Inversión de timeouts (5 s vs. 4 s en gRPC):} Se alinearon los timeouts de cliente y canal para respetar el deadline gRPC de \texttt{4000 ms}, garantizando que una caída de Go se detecte de forma acotada sin falsos positivos.
+    \item \textbf{Recuperación gRPC tras reinicio de contenedor en P10 (\texttt{NettyChannelBuilder} y DNS TTL):} Durante la verificación en vivo de P10 se detectó que el canal gRPC retenía la resolución DNS/conexión previa al reinicio de \texttt{servicio-c}; se ajustó \texttt{CONNECT\_TIMEOUT\_MILLIS} y la política de TTL DNS en \texttt{NettyChannelBuilder}, logrando reconexión inmediata y confirmación del pedido de recuperación en $\sim$\texttt{21 ms}.
+\end{enumerate}
+
+\subsection{Limitaciones Reconocidas}
+
+\begin{itemize}
+    \item \textbf{Ausencia de Outbox propio en \texttt{servicio-c}:} En concordancia con el alcance mínimo del reto (Outbox en al menos una publicación crítica), solo \texttt{servicio-a} dispone de tabla \texttt{outbox\_eventos}. Si RabbitMQ cae justo cuando \texttt{servicio-c} emite \texttt{pago.procesado} (como se evidenció en P08), el evento se pierde y la reserva en \texttt{servicio-b} permanece en estado \texttt{ACTIVA} hasta una conciliación manual o la incorporación futura de un Outbox en Go.
+    \item \textbf{Pagos simulados:} Las validaciones de tarjeta y monto en \texttt{servicio-c} son reglas deterministas locales orientadas a pruebas reproducibles y no integran una pasarela financiera externa.
+    \item \textbf{Instancia única de PostgreSQL:} Aunque la propiedad de datos está estrictamente separada en tres bases lógicas (\texttt{servicio\_a}, \texttt{servicio\_b}, \texttt{servicio\_c}), el despliegue local comparte un único contenedor PostgreSQL por simplicidad académica en Docker Compose.
+\end{itemize}
+
+\begin{tcolorbox}[formalbox]
+\textbf{Conclusión Técnica:}
+La arquitectura \textbf{TriCore Saga} demuestra de forma verificable cómo combinar REST, gRPC y RabbitMQ en un entorno políglota (Java, Python y Go) sin sacrificar consistencia ni trazabilidad. El uso de transacciones locales cortas, compensaciones persistentes, \textit{publisher confirms}, Transactional Outbox e idempotencia por \texttt{eventId} permite tolerar caídas de consumidores, fallos transitorios, mensajes malformados, indisponibilidad del broker y caídas del servidor gRPC, dejando documentados con transparencia tanto las garantías obtenidas como los límites operativos del diseño actual.
+\end{tcolorbox}
+
+\end{document}

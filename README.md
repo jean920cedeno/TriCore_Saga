@@ -3,7 +3,7 @@
 Arquitectura distribuida políglota (**Java + Python + Go**) que combina comunicación síncrona (REST y gRPC), mensajería asíncrona (RabbitMQ) y coordinación de un proceso de negocio mediante el patrón **Saga con compensaciones persistentes** y **Transactional Outbox**.
 
 - **Repositorio:** `https://github.com/jean920cedeno/TriCore_Saga`
-- **Documento entregable del equipo (sección 07.1):** [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf) (fuente editable en [`docs/entrega.html`](docs/entrega.html))
+- **Documento entregable del equipo (sección 07.1):** [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf) (fuente LaTeX en [`docs/TriCore_Saga_Entrega.tex`](docs/TriCore_Saga_Entrega.tex), compilada con Tectonic)
 - **Enunciado de referencia:** [`TriCore_Saga.pdf`](TriCore_Saga.pdf) / [`reto_tecnico_integrador.md`](reto_tecnico_integrador.md)
 - **Diagrama interactivo de arquitectura:** [`arquitectura.html`](arquitectura.html)
 - **Video de demostración (YouTube):** `[Pendiente: insertar enlace público o no listado de YouTube]`
@@ -305,7 +305,7 @@ docker compose ps
 
 Los guiones están en [`scripts/exp/`](scripts/exp/) y el instructivo detallado de capturas y consultas SQL en [`scripts/README.md`](scripts/README.md) y [`docs/evidencias/README.md`](docs/evidencias/README.md).
 
-> **Estado de ejecución y evidencias:** Tras los ajustes de endurecimiento de las Fases 1–4 (corrección de puerto `8081`, `saga.dlx` `topic`, *publisher confirms*, transacciones cortas en la Saga, idempotencia atómica y eliminación de colisiones en scripts), **queda pendiente ejecutar la corrida final de P01–P10 sobre Docker Compose activo y archivar los resultados actualizados en `docs/evidencias/p01/`..`docs/evidencias/p10/`**. Los resultados previos a dicho endurecimiento están documentados con transparencia en [`Tabla resumida P01_P10.html`](Tabla%20resumida%20P01_P10.html) y en [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf).
+> **Estado de ejecución y evidencias:** Las 10 pruebas experimentales (**P01–P10**) fueron ejecutadas en vivo sobre el entorno limpio de Docker Compose con código de salida `0` en todos los guiones. Los **82 archivos de evidencia** resultantes están archivados en `docs/evidencias/p01/`..`docs/evidencias/p10/`, junto con la verificación integral del entorno en [`docs/evidencias/entorno_verificacion.txt`](docs/evidencias/entorno_verificacion.txt) y el informe entregable compilado en [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf).
 
 ```bash
 bash scripts/exp/p01_flujo_exitoso.sh
@@ -346,10 +346,12 @@ bash scripts/exp/p10_go_indisponible.sh
 ├── Tabla resumida P01_P10.html     # Resumen previo de corrida P01-P10
 ├── TriCore_Saga.pdf                # Enunciado original del reto técnico (referencia)
 ├── docs/
-│   ├── entrega.html                # Fuente HTML imprimible del informe entregable (sección 07.1)
-│   ├── TriCore_Saga_Entrega.pdf    # Documento PDF entregable del equipo
+│   ├── TriCore_Saga_Entrega.tex    # Fuente LaTeX del informe entregable (sección 07.1)
+│   ├── TriCore_Saga_Entrega.pdf    # Documento PDF entregable del equipo (compilado con Tectonic)
 │   └── evidencias/
-│       └── README.md               # Guía y directorio versionado para evidencias P01-P10
+│       ├── README.md               # Guía del directorio versionado de evidencias P01-P10
+│       ├── entorno_verificacion.txt # Verificación de entorno limpio (Docker, salud, RabbitMQ)
+│       └── p01/..p10/              # 82 archivos de evidencia verificada de P01-P10
 ├── infra/postgres/init.sql         # Creación de bases lógicas servicio_a, servicio_b, servicio_c
 ├── servicio-a/                     # Java 21 / Spring Boot (orquestador + Eureka + Gateway)
 ├── servicio-b/                     # Python 3 / FastAPI (inventario, reservas y consumidores AMQP)
@@ -373,8 +375,8 @@ bash scripts/exp/p10_go_indisponible.sh
 
 | Integrante | Usuario GitHub | Responsabilidades principales | Commits / PRs verificables | Tramo del video |
 |---|---|---|---|---|
-| `[Completar nombre completo]` | `jean920cedeno` | Repositorio principal, arquitectura base tri-servicio (Java/Python/Go), integración Docker Compose, experimentos iniciales y vistas HTML (`arquitectura.html`, `Tabla resumida P01_P10.html`). | `49725ee`, `210f585`, `c3c84e7`, `c031fd8`, `bcc3f98`, `522b7bc` (`jean920cedeno/TriCore_Saga`) | `[Pendiente]` |
-| `[Completar nombre completo]` | `DevTorres404` | Endurecimiento de mensajería (puerto `8081`, `saga.dlx` `topic`, reintentos acotados Java/Go/Python), *publisher confirms*, transacciones cortas en Saga, idempotencia atómica, corrección de scripts P01–P10, documentación técnica y entregable PDF. | `82c5af9`, `6fa3fd0`, `[Enlace PR pendiente de merge]` | `[Pendiente]` |
-| `[Completar nombre completo]` | `MelanieTomala` | `[Completar responsabilidades específicas]` | `[Enlace commits/PR en jean920cedeno/TriCore_Saga]` | `[Pendiente]` |
+| **Jean Cedeño** | `jean920cedeno` | Arquitectura base tri-servicio (Java/Python/Go), infraestructura Docker Compose/PostgreSQL/RabbitMQ, guiones experimentales iniciales y vistas HTML (`arquitectura.html`, `Tabla resumida P01_P10.html`). | `49725ee`, `210f585`, `c3c84e7`, `c031fd8`, `bcc3f98`, `522b7bc` (`jean920cedeno/TriCore_Saga`) | `[Pendiente]` |
+| **Damian Torres** | `DevTorres404` | Especificación OpenSpec, alineación de puerto `8081`, migración `saga.dlx` a `topic`, *publisher confirms* y Outbox confirmado, transacciones cortas de la Saga (`TransactionTemplate`), idempotencia atómica, corrección gRPC `NettyChannelBuilder`/DNS TTL y verificación en vivo P01–P10. | `82c5af9`, `6fa3fd0`, commit de verificación en vivo (`[PR pendiente de merge]`) | `[Pendiente]` |
+| **Melanie Tomalá** | `MelanieTomala` | Corrección de scripts P01–P10 (`crear_pedido`, UUID parametrizado en P04, `MSYS_NO_PATHCONV`), documentación completa (`README.md`, `docs/evidencias/README.md`) e informe técnico final. | `a853b83` (`[PR pendiente de merge]`) | `[Pendiente]` |
 
-> **Nota sobre trazabilidad Git:** Los commits `49725ee`–`522b7bc` se encuentran en la rama principal del repositorio `jean920cedeno/TriCore_Saga` (algunos realizados con configuración local genérica `Usuario <usuario@local>`). Los commits `82c5af9` y `6fa3fd0` corresponden a `DevTorres404` y serán integrados mediante Pull Request junto con los commits verificables de todos los integrantes antes del envío final.
+> **Nota sobre trazabilidad Git:** Los commits `49725ee`–`522b7bc` se encuentran en la rama principal del repositorio `jean920cedeno/TriCore_Saga` (algunos realizados con configuración local genérica `Usuario <usuario@local>`). Los commits de `DevTorres404` (`82c5af9`, `6fa3fd0` y verificación en vivo) y `MelanieTomala` (`a853b83`) están listos para integrarse mediante Pull Request en `jean920cedeno/TriCore_Saga` antes del envío final.
