@@ -14,8 +14,7 @@ trap restore_broker EXIT
 
 docker compose stop rabbitmq
 log "RabbitMQ detenido; creando pedido confirmado y guardando el cambio local."
-crear_pedido "p08" "$(pedido_ok)" > "$RESULTS_DIR/p08_crear.json"
-cat "$RESULTS_DIR/p08_crear.json"; echo
+crear_pedido "p08" "$(pedido_ok)"; echo
 PID="$(pedido_id_de "$RESULTS_DIR/p08_crear.json")"
 PEDIDO_JSON="$(consultar_pedido "$PID")"
 PEDIDO_ESTADO="$(printf '%s' "$PEDIDO_JSON" | python3 -c 'import json,sys;print(json.load(sys.stdin)["estado"])' 2>/dev/null || printf '%s' "$PEDIDO_JSON" | python -c 'import json,sys;print(json.load(sys.stdin)["estado"])')"

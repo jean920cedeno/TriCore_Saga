@@ -19,7 +19,7 @@ docker compose stop servicio-c
 SERVICIO_C_DETENIDO=1
 log "servicio-c (Go) detenido. Deadline gRPC: ${GRPC_TIMEOUT_MS:-4000}ms."
 INI="$(date +%s%N)"
-crear_pedido "p10" "$(pedido_ok)" > "$RESULTS_DIR/p10_crear.json"
+crear_pedido "p10" "$(pedido_ok)" >/dev/null
 FIN="$(date +%s%N)"
 ELAPSED="$(( (FIN - INI) / 1000000 ))"
 cat "$RESULTS_DIR/p10_crear.json"; echo
@@ -64,7 +64,7 @@ done
 [[ "$HEALTHY" == "1" ]]
 curl -sf http://localhost:8082/health | tee "$RESULTS_DIR/p10_go_health.txt"; echo
 
-crear_pedido "p10_rec" "$(pedido_ok)" > "$RESULTS_DIR/p10_rec_crear.json"
+crear_pedido "p10_rec" "$(pedido_ok)" >/dev/null
 PID2="$(pedido_id_de "$RESULTS_DIR/p10_rec_crear.json")"
 esperar 3
 PEDIDO_REC_JSON="$(consultar_pedido "$PID2")"

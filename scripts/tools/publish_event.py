@@ -29,12 +29,17 @@ def main() -> None:
     ap.add_argument("--routing-key", required=True)
     ap.add_argument("--file", required=True, help="JSON del evento a publicar")
     ap.add_argument("--copies", type=int, default=1)
+    ap.add_argument("--event-id", default=None,
+                    help="Sobrescribe eventId en el payload JSON antes de publicar")
     ap.add_argument("--header", action="append", default=[],
                     help="Header AMQP key=value (repetible)")
     args = ap.parse_args()
 
     body = open(args.file, "rb").read()
-    json.loads(body)  # valida JSON
+    payload = json.loads(body)  # valida JSON
+    if args.event_id:
+        payload["eventId"] = args.event_id
+        body = json.dumps(payload).encode("utf-8")
 
     headers = {}
     for h in args.header:

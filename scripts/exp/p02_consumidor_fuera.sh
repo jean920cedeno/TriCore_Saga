@@ -8,8 +8,7 @@ log "=== P02: consumidor fuera de servicio (servicio-c / c.auditoria) ==="
 
 docker compose stop servicio-c
 log "servicio-c detenido. Generando pedido (pago fallara, se compensara)..."
-crear_pedido "p02" "$(pedido_ok)" > "$RESULTS_DIR/p02_crear.json"
-cat "$RESULTS_DIR/p02_crear.json"; echo
+crear_pedido "p02" "$(pedido_ok)"; echo
 esperar 3
 
 log "Mensajes pendientes en c.auditoria: $(cola_pending c.auditoria)"

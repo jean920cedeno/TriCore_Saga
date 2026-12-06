@@ -11,7 +11,7 @@ source "$(dirname "$0")/../lib/common.sh"
 log "=== P04: entrega duplicada ==="
 
 # 1) Generar un pago rechazado real para tener un evento de negocio.
-crear_pedido "p04" "$(pedido_rechazo)" > "$RESULTS_DIR/p04_crear.json"
+crear_pedido "p04" "$(pedido_rechazo)" >/dev/null
 PID=$(pedido_id_de "$RESULTS_DIR/p04_crear.json")
 esperar 3
 log "Pedido rechazo $PID -> $(consultar_pedido "$PID")"
@@ -24,21 +24,32 @@ CUENTA() {
 }
 log "Efectos REENTREGA_MANUAL antes: $(CUENTA)"
 
-# 3) Republicar manualmente un pago.rechazado con el mismo correlacionId
-#    (nuevo eventId NO: reutilizamos el mecanismo de publish_event.py con
-#    --event-id fijo para simular reentrega del broker).
+# 3) Generar un eventId unico por corrida (sobreescribible con P04_EVENT_ID)
+#    y republicar dos copias con ese mismo eventId para simular reentrega del broker.
+EVENT_ID="${P04_EVENT_ID:-$(python3 -c 'import uuid; print(uuid.uuid4())' 2>/dev/null || python -c 'import uuid; print(uuid.uuid4())' 2>/dev/null || uuidgen)}"
+log "Usando eventId=$EVENT_ID para la prueba de entrega duplicada"
+
 cat > "$RESULTS_DIR/p04_evento.json" <<JSON
-{"eventId":"11111111-2222-3333-4444-555555555555","tipo":"pago.rechazado","fecha":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","correlacionId":"$PID","datos":{"motivo":"REENTREGA_MANUAL"}}
+{"eventId":"$EVENT_ID","tipo":"pago.rechazado","fecha":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","correlacionId":"$PID","datos":{"motivo":"REENTREGA_MANUAL"}}
 JSON
 
 publish_event \
     --exchange saga.events --routing-key pago.rechazado \
-    --copies 2 --file "$RESULTS_DIR/p04_evento.json"
+    --event-id "$EVENT_ID" --copies 2 --file "$RESULTS_DIR/p04_evento.json"
 
 esperar 3
 DESPUES=$(CUENTA)
-log "Efectos REENTREGA_MANUAL despues de publicar 2 copias con mismo eventId: $DESPUES (esperado: 1)"
+EVENTO_COUNT=$(docker compose exec -T postgres psql -U "$PGUSER" -d servicio_b -At \
+    -c "SELECT count(*) FROM eventos_procesados WHERE event_id='$EVENT_ID';" \
+    | tr -d '[:space:]')
+log "Efectos REENTREGA_MANUAL despues de publicar 2 copias con mismo eventId ($EVENT_ID): $DESPUES (esperado: 1)"
+log "Registros en eventos_procesados para eventId=$EVENT_ID: $EVENTO_COUNT (esperado: 1)"
 psql_db servicio_b "SELECT tipo, detalle, creado_en FROM notificaciones WHERE pedido_id='$PID';" \
     | tee "$RESULTS_DIR/p04_notificaciones.txt"
+psql_db servicio_b "SELECT event_id, tipo, correlacion_id, procesado_en FROM eventos_procesados WHERE event_id='$EVENT_ID';" \
+    | tee "$RESULTS_DIR/p04_evento_procesado.txt"
+
+[[ "$DESPUES" == "1" ]]
+[[ "$EVENTO_COUNT" == "1" ]]
 
 log "P04 completo. Evidencia en $RESULTS_DIR/p04_*"

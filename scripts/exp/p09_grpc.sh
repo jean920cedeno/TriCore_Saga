@@ -31,7 +31,7 @@ docker run --rm --network "$NET" fullstorydev/grpcurl:latest \
     | tee "$RESULTS_DIR/p09_grpcurl_rechazado.txt"
 
 # Pedido real: el servicio Java llama a Go, interpreta aprobado/pagoId y confirma.
-crear_pedido "p09" "$(pedido_ok)" > "$RESULTS_DIR/p09_crear.json"
+crear_pedido "p09" "$(pedido_ok)" >/dev/null
 PID="$(pedido_id_de "$RESULTS_DIR/p09_crear.json")"
 esperar 3
 PEDIDO_JSON="$(consultar_pedido "$PID")"

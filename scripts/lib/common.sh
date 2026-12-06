@@ -118,6 +118,6 @@ publish_event() {
                 shift
             fi
         done
-        docker compose exec -T servicio-b python /tmp/publish_event.py "${container_args[@]}"
+        MSYS_NO_PATHCONV=1 docker compose exec -T servicio-b python /tmp/publish_event.py "${container_args[@]}"
     fi
 }

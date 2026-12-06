@@ -5,7 +5,7 @@
 source "$(dirname "$0")/../lib/common.sh"
 
 log "=== P01: flujo exitoso ==="
-crear_pedido "p01" "$(pedido_ok)" | tee "$RESULTS_DIR/p01_crear.json"
+crear_pedido "p01" "$(pedido_ok)"; echo
 PID=$(pedido_id_de "$RESULTS_DIR/p01_crear.json")
 log "pedidoId=$PID"
 

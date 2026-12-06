@@ -10,7 +10,7 @@ log "=== P03: recuperacion y consistencia eventual ==="
 if [ -f "$RESULTS_DIR/p02_crear.json" ]; then
     PID=$(pedido_id_de "$RESULTS_DIR/p02_crear.json")
 else
-    crear_pedido "p03" "$(pedido_ok)" > "$RESULTS_DIR/p03_crear.json"
+    crear_pedido "p03" "$(pedido_ok)" >/dev/null
     PID=$(pedido_id_de "$RESULTS_DIR/p03_crear.json")
 fi
 log "pedidoId=$PID"
@@ -25,7 +25,7 @@ log "Pago en BD servicio_c (esperado: ninguno o RECHAZADO, coherente con CANCELA
 psql_db servicio_c "SELECT id, pedido_id, estado FROM pagos WHERE pedido_id='$PID';" | tee "$RESULTS_DIR/p03_pago.txt"
 
 # Flujo nuevo exitoso para demostrar convergencia completa.
-crear_pedido "p03_ok" "$(pedido_ok)" > "$RESULTS_DIR/p03_ok_crear.json"
+crear_pedido "p03_ok" "$(pedido_ok)" >/dev/null
 PID2=$(pedido_id_de "$RESULTS_DIR/p03_ok_crear.json")
 esperar 3
 log "Segundo pedido $PID2 -> $(consultar_pedido "$PID2")"

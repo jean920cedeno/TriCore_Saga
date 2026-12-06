@@ -7,8 +7,7 @@ source "$(dirname "$0")/../lib/common.sh"
 
 log "=== P07: saga y compensacion ==="
 STOCK_BEFORE="$(docker compose exec -T postgres psql -U "$PGUSER" -d servicio_b -Atc "SELECT stock FROM inventario WHERE sku='SKU-003';" | tr -d '\r')"
-crear_pedido "p07" "$(pedido_rechazo)" > "$RESULTS_DIR/p07_crear.json"
-cat "$RESULTS_DIR/p07_crear.json"; echo
+crear_pedido "p07" "$(pedido_rechazo)"; echo
 PID=$(pedido_id_de "$RESULTS_DIR/p07_crear.json")
 log "pedidoId=$PID"
 
