@@ -1,0 +1,5 @@
+ pagos_persistidos 
+-------------------
+                 0
+(1 row)
+

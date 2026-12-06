@@ -1,0 +1,6 @@
+       tipo        |    routing_key    |        publicado_en        
+-------------------+-------------------+----------------------------
+ pedido.creado     | pedido.creado     | 2026-12-06 23:40:02.713924
+ pedido.confirmado | pedido.confirmado | 2026-12-06 23:40:02.727147
+(2 rows)
+

@@ -1,0 +1,5 @@
+      tipo      |      detalle      
+----------------+-------------------
+ PAGO_RECHAZADO | TARJETA_RECHAZADA
+(1 row)
+

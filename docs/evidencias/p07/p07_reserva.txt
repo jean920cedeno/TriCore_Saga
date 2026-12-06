@@ -1,0 +1,1 @@
+[18:39:38] Estado reserva: {"reserva_id":"935fc3f5-0f33-4e95-b881-8330f8ad617c","pedido_id":"2c3e8abb-264e-4f33-9de5-9168c04d53f4","estado":"LIBERADA"}

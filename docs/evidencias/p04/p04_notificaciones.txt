@@ -1,0 +1,6 @@
+      tipo      |      detalle      |           creado_en           
+----------------+-------------------+-------------------------------
+ PAGO_RECHAZADO | TARJETA_RECHAZADA | 2026-12-06 23:38:31.77942+00
+ PAGO_RECHAZADO | REENTREGA_MANUAL  | 2026-12-06 23:38:37.504929+00
+(2 rows)
+

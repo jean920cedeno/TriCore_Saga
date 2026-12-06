@@ -1,0 +1,1 @@
+[18:39:38] Estado pedido: {"pedidoId":"2c3e8abb-264e-4f33-9de5-9168c04d53f4","clienteId":"cli-002","estado":"CANCELADO","reservaId":"935fc3f5-0f33-4e95-b881-8330f8ad617c","pagoId":"479ebb6b-27d6-4c83-a66e-602470f0554e","motivoFallo":"pago rechazado: TARJETA_RECHAZADA","creadoEn":"2026-12-06T23:39:33.628473"}

@@ -1,0 +1,5 @@
+{
+  "pagoId": "22991808-951b-46eb-badf-463a2013049a",
+  "estado": "RECHAZADO",
+  "motivo": "TARJETA_RECHAZADA"
+}

@@ -1,0 +1,1 @@
+{"pedidoId":"a5e7ea1a-23ea-4fbc-b280-893bc9f0be38","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"5561af76-6c21-4b15-a566-4265ce677120","pagoId":"92e25db7-a21b-4ac9-a22c-930cf0dd4fc3","motivoFallo":null,"creadoEn":"2026-12-06T23:43:30.497457"}

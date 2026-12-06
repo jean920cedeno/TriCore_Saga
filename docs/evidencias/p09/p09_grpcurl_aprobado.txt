@@ -1,0 +1,5 @@
+{
+  "aprobado": true,
+  "pagoId": "ab521e48-901f-4f34-a7d6-0e8b78b105d6",
+  "estado": "APROBADO"
+}

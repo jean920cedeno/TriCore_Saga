@@ -1,0 +1,7 @@
+P09 — gRPC real Java -> Go
+Contrato: tricore.pagos.PagoService/ProcesarPago (servicio-c/proto/pago.proto)
+Respuesta Go directa aprobada: {  "aprobado": true,  "pagoId": "ab521e48-901f-4f34-a7d6-0e8b78b105d6",  "estado": "APROBADO"}
+Respuesta Go directa rechazada: {  "pagoId": "22991808-951b-46eb-badf-463a2013049a",  "estado": "RECHAZADO",  "motivo": "TARJETA_RECHAZADA"}
+pedido real iniciado por Java: 9a9ce4a0-35e5-4afe-ac82-2e8aad58166c
+estado final pedido Java: CONFIRMADO; pago persistido por Go: APROBADO
+uso del resultado: Java recibió aprobado=true/pagoId y cambió el pedido a CONFIRMADO.

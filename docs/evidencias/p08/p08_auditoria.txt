@@ -1,0 +1,5 @@
+       tipo        | count 
+-------------------+-------
+ pedido.confirmado |     1
+(1 row)
+

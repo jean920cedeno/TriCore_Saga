@@ -1,0 +1,1 @@
+{"reserva_id":"b2fe6d0d-13f4-49bb-8e79-914a3ba42172","pedido_id":"b4ac0e66-f30e-4364-aa40-d857371be00a","estado":"LIBERADA"}

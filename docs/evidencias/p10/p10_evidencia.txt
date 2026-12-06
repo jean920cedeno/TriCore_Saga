@@ -1,0 +1,8 @@
+P10 — Go detenido, error tratado y recuperación
+pedido fallido: b4ac0e66-f30e-4364-aa40-d857371be00a; tiempo total API: 4254ms; timeout gRPC configurado: 4000ms
+error gRPC: DEADLINE_EXCEEDED; estado del pedido: CANCELADO; reserva compensada: LIBERADA; pagos persistidos: 0
+stock tras compensación SKU-001: 89 -> 89
+stock tras compensación SKU-002: 95 -> 95
+Go recuperado: health OK
+pedido posterior: a5e7ea1a-23ea-4fbc-b280-893bc9f0be38; estado: CONFIRMADO; pagos APROBADO: 1
+Resultado: el error gRPC no produjo éxito falso; se compensó y el flujo se recuperó.

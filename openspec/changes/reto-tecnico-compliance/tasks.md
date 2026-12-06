@@ -92,7 +92,7 @@
   - **Target**: `scripts/exp/p04_duplicado.sh`
   - **Done when**: `p04_duplicado.sh` generates a unique UUID per run (overridable via `P04_EVENT_ID`), publishes 2 copies with that identical UUID, and passes consistently on repeated runs without wiping PostgreSQL.
 
-- [ ] 4.3 Execute P01–P10 against live Docker Compose stack and archive reproducible evidence (pending: Docker Desktop daemon offline during this session; evidence guide created at `docs/evidencias/README.md`)
+- [x] 4.3 Execute P01–P10 against live Docker Compose stack and archive reproducible evidence (all 10 experiments P01–P10 executed live with exit code 0; 82 evidence files archived in `docs/evidencias/p01/`..`p10/` plus `docs/evidencias/entorno_verificacion.txt`)
   - **Targets**: `docs/evidencias/` (tracked in Git; keep `results/` in `.gitignore`)
   - **Done when**: All 10 experiments (P01–P10) execute cleanly against `docker compose up --build -d` and curated, verifiable outputs for P01–P10 are committed under `docs/evidencias/`.
 
@@ -102,12 +102,12 @@
   - **Target**: `README.md`
   - **Done when**: `README.md` includes complete REST/gRPC/event contracts (including `compensacion.fallida`), Outbox crash-after-publish analysis, REST vs gRPC vs async messaging comparison, explicit Limits & Guarantees section, Recovery Procedures, `.env.example` reference guide, P01–P10 links to `docs/evidencias/`, team contributions table, and YouTube placeholder.
 
-- [x] 5.2 Create team deliverable PDF separate from assignment prompt (section 07.1)
+- [x] 5.2 Create team deliverable PDF separate from assignment prompt (section 07.1) (LaTeX source `docs/TriCore_Saga_Entrega.tex` following `formato.tex` style, compiled via Tectonic to `docs/TriCore_Saga_Entrega.pdf`)
   - **Targets**:
-    - `docs/entrega.html` (or `docs/entrega.md` source)
+    - `docs/TriCore_Saga_Entrega.tex`
     - `docs/TriCore_Saga_Entrega.pdf`
   - **Done when**: `docs/TriCore_Saga_Entrega.pdf` contains cover page, GitHub repo link, YouTube placeholder, architecture diagram, P01–P10 summary table with links to `docs/evidencias/`, participation table, and technical conclusion, clearly distinguished from the assignment prompt `TriCore_Saga.pdf`.
 
-- [ ] 5.3 Verify team Git participation readiness (section 07.2) (in progress: GitHub handles and DevTorres404/MelanieTomala commits documented; pending collaborator push/PR merge to `jean920cedeno/TriCore_Saga` and full member names)
+- [ ] 5.3 Verify team Git participation readiness (section 07.2) (in progress: team full names and verified commits for `jean920cedeno`, `DevTorres404`, and `MelanieTomala` are documented; only collaborator push/PR merge to `jean920cedeno/TriCore_Saga` remains)
   - **Target**: Git commit history & participation table in `README.md` and `docs/TriCore_Saga_Entrega.pdf`
   - **Done when**: Team members' GitHub usernames, responsibilities, and real commit/PR references are verified and documented without fabricating or rewriting Git history.

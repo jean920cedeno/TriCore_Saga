@@ -1,0 +1,32 @@
+TriCore Saga - Verificacion de entorno limpio (Docker Compose)
+Fecha UTC: 2026-12-06T23:44:21Z
+
+=== docker compose ps ===
+NAME                 IMAGE                                                                     COMMAND                  SERVICE      CREATED              STATUS                   PORTS
+tricore-eureka       sha256:176527e9306c687ba2c0c7886b893c60d7de344a2786a64bc3f00dd041b178de   "java -jar app.jar"      eureka       7 minutes ago        Up 7 minutes             0.0.0.0:8761->8761/tcp, [::]:8761->8761/tcp
+tricore-gateway      tricore_saga-gateway                                                      "java -jar app.jar"      gateway      7 minutes ago        Up 7 minutes             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+tricore-postgres     postgres:16-alpine                                                        "docker-entrypoint.s…"   postgres     7 minutes ago        Up 7 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+tricore-rabbitmq     rabbitmq:3.13-management-alpine                                           "docker-entrypoint.s…"   rabbitmq     7 minutes ago        Up 4 minutes (healthy)   0.0.0.0:5672->5672/tcp, [::]:5672->5672/tcp, 0.0.0.0:15672->15672/tcp, [::]:15672->15672/tcp
+tricore-servicio-a   tricore_saga-servicio-a                                                   "java -jar app.jar"      servicio-a   About a minute ago   Up About a minute        0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+tricore-servicio-b   sha256:13f0d1f41352dd31d4cd03ef565b7b640bac741c19ce6936bc8d8edaa90b06d9   "uvicorn app.main:ap…"   servicio-b   7 minutes ago        Up 7 minutes             0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+tricore-servicio-c   sha256:d3fd8af44666778f16a2b00f06dcb0fea8c04a097d332c77580f77427598b975   "/server"                servicio-c   7 minutes ago        Up 51 seconds            0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp, 0.0.0.0:50051->50051/tcp, [::]:50051->50051/tcp
+
+=== Health checks y rutas HTTP ===
+GET http://localhost:8080/b/health -> HTTP 200 {"status":"ok","servicio":"servicio-b"}
+GET http://localhost:8082/health -> HTTP 200 {"status":"ok","servicio":"servicio-c"}
+GET http://localhost:8081/api/pedidos/00000000-0000-0000-0000-000000000000 (directo servicio-a) -> HTTP 404
+GET http://localhost:8080/api/pedidos/00000000-0000-0000-0000-000000000000 (via gateway) -> HTTP 404
+GET http://localhost:8761/eureka/apps -> registradas: GATEWAY, SERVICIO-A
+
+=== RabbitMQ exchanges y bindings DLQ ===
+
+name        type  durable
+----        ----  -------
+saga.dlx    topic    True
+saga.events topic    True
+
+
+source   destination routing_key
+------   ----------- -----------
+         saga.dlq    saga.dlq   
+saga.dlx saga.dlq    #

@@ -1,0 +1,17 @@
+[18:37:58] === P03: recuperacion y consistencia eventual ===
+[18:37:59] pedidoId=9845128e-0570-4609-8dc7-a2b7cbc7f964
+[18:37:59] Estado pedido (servicio-a): {"pedidoId":"9845128e-0570-4609-8dc7-a2b7cbc7f964","clienteId":"cli-001","estado":"CANCELADO","reservaId":"643c3f51-65f1-4caf-90e0-00a8121e42b9","pagoId":null,"motivoFallo":"fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999823884s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[buffered_nanos=4006154678, waiting_for_connection]]], cause=null}","creadoEn":"2026-12-06T23:37:33.441672"}
+[18:37:59] Estado reserva (servicio-b): {"reserva_id":"643c3f51-65f1-4caf-90e0-00a8121e42b9","pedido_id":"9845128e-0570-4609-8dc7-a2b7cbc7f964","estado":"LIBERADA"}
+[18:37:59] Reserva en BD servicio_b:
+                  id                  |              pedido_id               |  estado  
+--------------------------------------+--------------------------------------+----------
+ 643c3f51-65f1-4caf-90e0-00a8121e42b9 | 9845128e-0570-4609-8dc7-a2b7cbc7f964 | LIBERADA
+(1 row)
+
+[18:37:59] Pago en BD servicio_c (esperado: ninguno o RECHAZADO, coherente con CANCELADO/FALLIDO):
+ id | pedido_id | estado 
+----+-----------+--------
+(0 rows)
+
+[18:38:04] Segundo pedido 561251c2-0f90-4d6a-b3ac-fda01e16de5c -> {"pedidoId":"561251c2-0f90-4d6a-b3ac-fda01e16de5c","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"5a1f9463-d490-4685-9448-b8482fdc4f8e","pagoId":"bff34ec1-65ae-427a-979d-e3da0ba81827","motivoFallo":null,"creadoEn":"2026-12-06T23:38:00.513914"}
+{"pedidoId":"561251c2-0f90-4d6a-b3ac-fda01e16de5c","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"5a1f9463-d490-4685-9448-b8482fdc4f8e","pagoId":"bff34ec1-65ae-427a-979d-e3da0ba81827","motivoFallo":null,"creadoEn":"2026-12-06T23:38:00.513914"}[18:38:04] P03 completo. Evidencia en results/p03_*

@@ -1,0 +1,62 @@
+[18:43:16] === P10: detener Go y comprobar deadline/error y recuperación ===
+ Container tricore-servicio-c Stopping 
+ Container tricore-servicio-c Stopped 
+[18:43:18] servicio-c (Go) detenido. Deadline gRPC: 4000ms.
+{"pedidoId":"b4ac0e66-f30e-4364-aa40-d857371be00a","clienteId":"cli-001","estado":"CANCELADO","reservaId":"b2fe6d0d-13f4-49bb-8e79-914a3ba42172","pagoId":null,"motivoFallo":"fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null}","creadoEn":"2026-12-06T23:43:18.536891"}
+4254
+{"pedidoId":"b4ac0e66-f30e-4364-aa40-d857371be00a","clienteId":"cli-001","estado":"CANCELADO","reservaId":"b2fe6d0d-13f4-49bb-8e79-914a3ba42172","pagoId":null,"motivoFallo":"fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null}","creadoEn":"2026-12-06T23:43:18.536891"}
+{"reserva_id":"b2fe6d0d-13f4-49bb-8e79-914a3ba42172","pedido_id":"b4ac0e66-f30e-4364-aa40-d857371be00a","estado":"LIBERADA"}                  id                  |  estado  
+--------------------------------------+----------
+ b2fe6d0d-13f4-49bb-8e79-914a3ba42172 | LIBERADA
+(1 row)
+
+ pagos_persistidos 
+-------------------
+                 0
+(1 row)
+
+   sku   | stock 
+---------+-------
+ SKU-001 |    89
+ SKU-002 |    95
+(2 rows)
+
+tricore-servicio-a  | 2026-12-06T23:43:18.541Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado registrado (eventId=025c373b-e0cb-49e1-9c0c-c2bea4b18a47 correlacionId=b4ac0e66-f30e-4364-aa40-d857371be00a)
+tricore-servicio-a  | 2026-12-06T23:43:18.577Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a reserva creada: b2fe6d0d-13f4-49bb-8e79-914a3ba42172
+tricore-servicio-a  | 2026-12-06T23:43:18.753Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado publicado (routingKey=pedido.creado eventId=025c373b-e0cb-49e1-9c0c-c2bea4b18a47 correlacionId=b4ac0e66-f30e-4364-aa40-d857371be00a)
+tricore-servicio-a  | 2026-12-06T23:43:22.587Z  WARN 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a fallo en saga: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null}
+tricore-servicio-a  | 2026-12-06T23:43:22.640Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a compensado: reserva b2fe6d0d-13f4-49bb-8e79-914a3ba42172 liberada (fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null})
+[18:43:29] Reiniciando servicio-c y esperando el endpoint de salud...
+ Container tricore-rabbitmq Waiting 
+ Container tricore-postgres Waiting 
+ Container tricore-rabbitmq Healthy 
+ Container tricore-postgres Healthy 
+ Container tricore-servicio-c Starting 
+ Container tricore-servicio-c Started 
+{"status":"ok","servicio":"servicio-c"}
+{"pedidoId":"a5e7ea1a-23ea-4fbc-b280-893bc9f0be38","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"5561af76-6c21-4b15-a566-4265ce677120","pagoId":"92e25db7-a21b-4ac9-a22c-930cf0dd4fc3","motivoFallo":null,"creadoEn":"2026-12-06T23:43:30.497457"}
+                  id                  |  estado  
+--------------------------------------+----------
+ 92e25db7-a21b-4ac9-a22c-930cf0dd4fc3 | APROBADO
+(1 row)
+
+tricore-servicio-a  | 2026-12-06T23:43:18.541Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado registrado (eventId=025c373b-e0cb-49e1-9c0c-c2bea4b18a47 correlacionId=b4ac0e66-f30e-4364-aa40-d857371be00a)
+tricore-servicio-a  | 2026-12-06T23:43:18.577Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a reserva creada: b2fe6d0d-13f4-49bb-8e79-914a3ba42172
+tricore-servicio-a  | 2026-12-06T23:43:18.753Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado publicado (routingKey=pedido.creado eventId=025c373b-e0cb-49e1-9c0c-c2bea4b18a47 correlacionId=b4ac0e66-f30e-4364-aa40-d857371be00a)
+tricore-servicio-a  | 2026-12-06T23:43:22.587Z  WARN 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a fallo en saga: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null}
+tricore-servicio-a  | 2026-12-06T23:43:22.640Z  INFO 1 --- [servicio-a] [nio-8081-exec-5] c.t.pedidos.application.PedidoService    : Pedido b4ac0e66-f30e-4364-aa40-d857371be00a compensado: reserva b2fe6d0d-13f4-49bb-8e79-914a3ba42172 liberada (fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999945781s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[wait_for_ready, buffered_nanos=4005869863, waiting_for_connection]]], cause=null})
+tricore-servicio-a  | 2026-12-06T23:43:30.501Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado registrado (eventId=5a646a8f-429c-421a-8214-b93f4b74ddc3 correlacionId=a5e7ea1a-23ea-4fbc-b280-893bc9f0be38)
+tricore-servicio-a  | 2026-12-06T23:43:30.540Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.t.pedidos.application.PedidoService    : Pedido a5e7ea1a-23ea-4fbc-b280-893bc9f0be38 reserva creada: 5561af76-6c21-4b15-a566-4265ce677120
+tricore-servicio-a  | 2026-12-06T23:43:30.561Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.confirmado registrado (eventId=20433f0d-6f60-4a31-974f-fe0831d0980b correlacionId=a5e7ea1a-23ea-4fbc-b280-893bc9f0be38)
+tricore-servicio-a  | 2026-12-06T23:43:30.565Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.t.pedidos.application.PedidoService    : Pedido a5e7ea1a-23ea-4fbc-b280-893bc9f0be38 CONFIRMADO (pago 92e25db7-a21b-4ac9-a22c-930cf0dd4fc3)
+tricore-servicio-a  | 2026-12-06T23:43:30.777Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado publicado (routingKey=pedido.creado eventId=5a646a8f-429c-421a-8214-b93f4b74ddc3 correlacionId=a5e7ea1a-23ea-4fbc-b280-893bc9f0be38)
+tricore-servicio-a  | 2026-12-06T23:43:30.786Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.confirmado publicado (routingKey=pedido.confirmado eventId=20433f0d-6f60-4a31-974f-fe0831d0980b correlacionId=a5e7ea1a-23ea-4fbc-b280-893bc9f0be38)
+P10 — Go detenido, error tratado y recuperación
+pedido fallido: b4ac0e66-f30e-4364-aa40-d857371be00a; tiempo total API: 4254ms; timeout gRPC configurado: 4000ms
+error gRPC: DEADLINE_EXCEEDED; estado del pedido: CANCELADO; reserva compensada: LIBERADA; pagos persistidos: 0
+stock tras compensación SKU-001: 89 -> 89
+stock tras compensación SKU-002: 95 -> 95
+Go recuperado: health OK
+pedido posterior: a5e7ea1a-23ea-4fbc-b280-893bc9f0be38; estado: CONFIRMADO; pagos APROBADO: 1
+Resultado: el error gRPC no produjo éxito falso; se compensó y el flujo se recuperó.
+[18:43:35] P10 completo. Evidencia en results/p10_*

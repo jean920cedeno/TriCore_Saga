@@ -1,0 +1,7 @@
+       tipo        |            correlacion_id            
+-------------------+--------------------------------------
+ reserva.creada    | abc41570-2ce4-4f6e-962f-12e2120d51b9
+ pago.procesado    | abc41570-2ce4-4f6e-962f-12e2120d51b9
+ pedido.confirmado | abc41570-2ce4-4f6e-962f-12e2120d51b9
+(3 rows)
+

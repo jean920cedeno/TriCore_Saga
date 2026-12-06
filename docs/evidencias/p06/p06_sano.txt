@@ -1,0 +1,5 @@
+ efecto_evento_sano 
+--------------------
+                  1
+(1 row)
+

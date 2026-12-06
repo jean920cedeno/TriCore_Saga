@@ -1,0 +1,38 @@
+[18:39:33] === P07: saga y compensacion ===
+{"pedidoId":"2c3e8abb-264e-4f33-9de5-9168c04d53f4","clienteId":"cli-002","estado":"CANCELADO","reservaId":"935fc3f5-0f33-4e95-b881-8330f8ad617c","pagoId":"479ebb6b-27d6-4c83-a66e-602470f0554e","motivoFallo":"pago rechazado: TARJETA_RECHAZADA","creadoEn":"2026-12-06T23:39:33.628473"}
+[18:39:33] pedidoId=2c3e8abb-264e-4f33-9de5-9168c04d53f4
+[18:39:38] Estado pedido: {"pedidoId":"2c3e8abb-264e-4f33-9de5-9168c04d53f4","clienteId":"cli-002","estado":"CANCELADO","reservaId":"935fc3f5-0f33-4e95-b881-8330f8ad617c","pagoId":"479ebb6b-27d6-4c83-a66e-602470f0554e","motivoFallo":"pago rechazado: TARJETA_RECHAZADA","creadoEn":"2026-12-06T23:39:33.628473"}
+[18:39:38] Estado reserva: {"reserva_id":"935fc3f5-0f33-4e95-b881-8330f8ad617c","pedido_id":"2c3e8abb-264e-4f33-9de5-9168c04d53f4","estado":"LIBERADA"}
+[18:39:38] Reserva en servicio_b (esperado LIBERADA):
+                  id                  |  estado  
+--------------------------------------+----------
+ 935fc3f5-0f33-4e95-b881-8330f8ad617c | LIBERADA
+(1 row)
+
+[18:39:38] Pago en servicio_c (esperado RECHAZADO):
+                  id                  |  estado   |      motivo       
+--------------------------------------+-----------+-------------------
+ 479ebb6b-27d6-4c83-a66e-602470f0554e | RECHAZADO | TARJETA_RECHAZADA
+(1 row)
+
+[18:39:38] Notificacion de rechazo en servicio_b:
+      tipo      |      detalle      
+----------------+-------------------
+ PAGO_RECHAZADO | TARJETA_RECHAZADA
+(1 row)
+
+[18:39:39] Stock de SKU-003 (debe volver a su valor inicial 100):
+   sku   | stock 
+---------+-------
+ SKU-003 |   100
+(1 row)
+
+P07 — Saga y compensación persistida
+pedidoId: 2c3e8abb-264e-4f33-9de5-9168c04d53f4; estado final: CANCELADO
+paso completado: reserva de inventario 935fc3f5-0f33-4e95-b881-8330f8ad617c creada antes del pago
+paso fallido: pago RECHAZADO / TARJETA_RECHAZADA
+compensación persistida: reserva LIBERADA
+notificación: PAGO_RECHAZADO / TARJETA_RECHAZADA
+stock SKU-003 antes/después: 100 / 100 (restaurado)
+Resultado: pedido, pago, reserva y stock terminan en estado coherente.
+[18:39:41] P07 completo. Evidencia en results/p07_*

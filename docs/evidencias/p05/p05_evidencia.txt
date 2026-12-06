@@ -1,0 +1,5 @@
+P05 — Fallo transitorio y recuperación
+eventId: d900a657-1839-498c-8150-df517d503461
+correlacionId/pedidoId: 79ad24ef-99b7-4beb-9e49-03e4da257a67
+fallos controlados: 2; reintentos programados: 2; procesamiento final esperado: 1
+Efecto esperado: una notificación FALLO_TRANSITORIO_SIMULADO

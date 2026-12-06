@@ -1,0 +1,24 @@
+[18:38:31] === P04: entrega duplicada ===
+[18:38:35] Pedido rechazo 86378ddc-5aed-446d-9d42-6e7fe7028929 -> {"pedidoId":"86378ddc-5aed-446d-9d42-6e7fe7028929","clienteId":"cli-002","estado":"CANCELADO","reservaId":"27743198-7816-4d68-8100-1aa6adda9b80","pagoId":"8851d9f0-aeba-4f7d-9d3f-483d692fe8ce","motivoFallo":"pago rechazado: TARJETA_RECHAZADA","creadoEn":"2026-12-06T23:38:31.733376"}
+[18:38:35] Efectos REENTREGA_MANUAL antes: 0
+[18:38:35] Usando eventId=ddb151ee-6fb7-4de8-95dd-20440f2c716a para la prueba de entrega duplicada
+ tricore-servicio-b Copying C:/Users/Damian/Documents/workspace/TriCore_Saga/scripts/tools/publish_event.py to tricore-servicio-b:/tmp/publish_event.py
+ tricore-servicio-b Copied C:/Users/Damian/Documents/workspace/TriCore_Saga/scripts/tools/publish_event.py to tricore-servicio-b:/tmp/publish_event.py
+ tricore-servicio-b Copying results/p04_evento.json to tricore-servicio-b:/tmp/publish_event_payload.json
+ tricore-servicio-b Copied results/p04_evento.json to tricore-servicio-b:/tmp/publish_event_payload.json
+publicada copia 1/2 -> saga.events/pago.rechazado
+publicada copia 2/2 -> saga.events/pago.rechazado
+[18:38:41] Efectos REENTREGA_MANUAL despues de publicar 2 copias con mismo eventId (ddb151ee-6fb7-4de8-95dd-20440f2c716a): 1 (esperado: 1)
+[18:38:41] Registros en eventos_procesados para eventId=ddb151ee-6fb7-4de8-95dd-20440f2c716a: 1 (esperado: 1)
+      tipo      |      detalle      |           creado_en           
+----------------+-------------------+-------------------------------
+ PAGO_RECHAZADO | TARJETA_RECHAZADA | 2026-12-06 23:38:31.77942+00
+ PAGO_RECHAZADO | REENTREGA_MANUAL  | 2026-12-06 23:38:37.504929+00
+(2 rows)
+
+               event_id               |      tipo      |            correlacion_id            |         procesado_en          
+--------------------------------------+----------------+--------------------------------------+-------------------------------
+ ddb151ee-6fb7-4de8-95dd-20440f2c716a | pago.rechazado | 86378ddc-5aed-446d-9d42-6e7fe7028929 | 2026-12-06 23:38:37.503343+00
+(1 row)
+
+[18:38:42] P04 completo. Evidencia en results/p04_*

@@ -1,0 +1,30 @@
+[18:38:48] === P05: error transitorio durante el consumo ===
+ tricore-servicio-b Copying C:/Users/Damian/Documents/workspace/TriCore_Saga/scripts/tools/publish_event.py to tricore-servicio-b:/tmp/publish_event.py
+ tricore-servicio-b Copied C:/Users/Damian/Documents/workspace/TriCore_Saga/scripts/tools/publish_event.py to tricore-servicio-b:/tmp/publish_event.py
+ tricore-servicio-b Copying results/p05_evento.json to tricore-servicio-b:/tmp/publish_event_payload.json
+ tricore-servicio-b Copied results/p05_evento.json to tricore-servicio-b:/tmp/publish_event_payload.json
+publicada copia 1/1 -> saga.events/pago.rechazado
+[18:38:50] Evento publicado con x-simular-fallos=2. Observar logs de servicio-b:
+[18:38:50]   docker compose logs -f servicio-b | grep -E 'Reintento|Fallo transitorio|Evento procesado'
+[18:39:00] Notificaciones registradas (esperado: 1, tras 2 reintentos):
+ efectos_negocio 
+-----------------
+               1
+(1 row)
+
+[18:39:01] P05 completo. Evidencia en results/p05_* (adjuntar logs de servicio-b)
+tricore-servicio-b  | 2026-12-06 23:38:50,496 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 1/2
+tricore-servicio-b  | 2026-12-06 23:38:51,002 WARNING servicio-b.consumer Reintento programado (intento 1) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,005 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 2/2
+tricore-servicio-b  | 2026-12-06 23:38:51,514 WARNING servicio-b.consumer Reintento programado (intento 2) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,523 INFO servicio-b.consumer Evento procesado: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+P05 — Fallo transitorio y recuperación
+eventId: d900a657-1839-498c-8150-df517d503461
+correlacionId/pedidoId: 79ad24ef-99b7-4beb-9e49-03e4da257a67
+fallos controlados: 2; reintentos programados: 2; procesamiento final esperado: 1
+Efecto esperado: una notificación FALLO_TRANSITORIO_SIMULADO
+tricore-servicio-b  | 2026-12-06 23:38:50,496 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 1/2
+tricore-servicio-b  | 2026-12-06 23:38:51,002 WARNING servicio-b.consumer Reintento programado (intento 1) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,005 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 2/2
+tricore-servicio-b  | 2026-12-06 23:38:51,514 WARNING servicio-b.consumer Reintento programado (intento 2) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,523 INFO servicio-b.consumer Evento procesado: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67

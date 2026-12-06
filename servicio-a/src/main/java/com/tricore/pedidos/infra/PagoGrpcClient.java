@@ -3,9 +3,11 @@ package com.tricore.pedidos.infra;
 import com.tricore.pedidos.grpc.PagoServiceGrpc;
 import com.tricore.pedidos.grpc.ProcesarPagoRequest;
 import com.tricore.pedidos.grpc.ProcesarPagoResponse;
+import io.grpc.ConnectivityState;
 import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
 import io.grpc.StatusRuntimeException;
+import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
+import io.grpc.netty.shaded.io.netty.channel.ChannelOption;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +40,11 @@ public class PagoGrpcClient {
 
     @PostConstruct
     void init() {
-        this.channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
+        int connectTimeoutMs = (int) Math.max(500L, Math.min(timeoutMs / 2, 1000L));
+        this.channel = NettyChannelBuilder.forAddress(host, port)
+                .usePlaintext()
+                .withOption(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectTimeoutMs)
+                .build();
     }
 
     @PreDestroy
@@ -62,10 +68,14 @@ public class PagoGrpcClient {
                 .setTitular(titular)
                 .build();
 
+        if (channel.getState(false) == ConnectivityState.TRANSIENT_FAILURE) {
+            channel.resetConnectBackoff();
+        }
         PagoServiceGrpc.PagoServiceBlockingStub stub = PagoServiceGrpc.newBlockingStub(channel);
         try {
             ProcesarPagoResponse response = stub
                     .withDeadlineAfter(timeoutMs, TimeUnit.MILLISECONDS)
+                    .withWaitForReady()
                     .procesarPago(request);
             return new PagoResultado(
                     response.getAprobado(),

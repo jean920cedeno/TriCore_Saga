@@ -1,0 +1,5 @@
+ estado 
+--------
+ ACTIVA
+(1 row)
+

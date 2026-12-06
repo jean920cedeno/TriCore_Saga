@@ -1,0 +1,6 @@
+       tipo        |    routing_key    | publicado_en 
+-------------------+-------------------+--------------
+ pedido.creado     | pedido.creado     | 
+ pedido.confirmado | pedido.confirmado | 
+(2 rows)
+

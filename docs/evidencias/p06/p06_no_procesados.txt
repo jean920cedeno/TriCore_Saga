@@ -1,0 +1,5 @@
+ efectos_fallo_permanente 
+--------------------------
+                        0
+(1 row)
+

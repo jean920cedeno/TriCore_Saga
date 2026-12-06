@@ -1,0 +1,8 @@
+P07 — Saga y compensación persistida
+pedidoId: 2c3e8abb-264e-4f33-9de5-9168c04d53f4; estado final: CANCELADO
+paso completado: reserva de inventario 935fc3f5-0f33-4e95-b881-8330f8ad617c creada antes del pago
+paso fallido: pago RECHAZADO / TARJETA_RECHAZADA
+compensación persistida: reserva LIBERADA
+notificación: PAGO_RECHAZADO / TARJETA_RECHAZADA
+stock SKU-003 antes/después: 100 / 100 (restaurado)
+Resultado: pedido, pago, reserva y stock terminan en estado coherente.

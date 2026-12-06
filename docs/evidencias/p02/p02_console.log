@@ -1,0 +1,27 @@
+[18:37:32] === P02: consumidor fuera de servicio (servicio-c / c.auditoria) ===
+ Container tricore-servicio-c Stopping 
+ Container tricore-servicio-c Stopped 
+[18:37:33] servicio-c detenido. Generando pedido (pago fallara, se compensara)...
+{"pedidoId":"9845128e-0570-4609-8dc7-a2b7cbc7f964","clienteId":"cli-001","estado":"CANCELADO","reservaId":"643c3f51-65f1-4caf-90e0-00a8121e42b9","pagoId":null,"motivoFallo":"fallo tecnico: llamada gRPC a servicio-c fallo: Status{code=DEADLINE_EXCEEDED, description=CallOptions deadline exceeded after 3.999823884s. Name resolution delay 0.000000000 seconds. [closed=[], open=[[buffered_nanos=4006154678, waiting_for_connection]]], cause=null}","creadoEn":"2026-12-06T23:37:33.441672"}
+[18:37:41] Mensajes pendientes en c.auditoria: 1
+1
+ Container tricore-postgres Waiting 
+ Container tricore-rabbitmq Waiting 
+ Container tricore-postgres Healthy 
+ Container tricore-rabbitmq Healthy 
+ Container tricore-servicio-c Starting 
+ Container tricore-servicio-c Started 
+[18:37:42] servicio-c reiniciado. Esperando consumo...
+[18:37:51] Mensajes pendientes en c.auditoria: 0
+0
+[18:37:51] Auditoria procesada tras reinicio:
+       tipo        |            correlacion_id            |          recibido_en          
+-------------------+--------------------------------------+-------------------------------
+ reserva.liberada  | 9845128e-0570-4609-8dc7-a2b7cbc7f964 | 2026-12-06 23:37:42.564753+00
+ reserva.creada    | 9845128e-0570-4609-8dc7-a2b7cbc7f964 | 2026-12-06 23:37:42.561232+00
+ pedido.confirmado | abc41570-2ce4-4f6e-962f-12e2120d51b9 | 2026-12-06 23:37:19.150923+00
+ pago.procesado    | abc41570-2ce4-4f6e-962f-12e2120d51b9 | 2026-12-06 23:37:18.223346+00
+ reserva.creada    | abc41570-2ce4-4f6e-962f-12e2120d51b9 | 2026-12-06 23:37:18.032416+00
+(5 rows)
+
+[18:37:51] P02 completo. Evidencia en results/p02_*

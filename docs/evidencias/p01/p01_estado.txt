@@ -1,0 +1,2 @@
+[18:37:21] Estado pedido: {"pedidoId":"abc41570-2ce4-4f6e-962f-12e2120d51b9","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"79157f84-2d42-4064-b92d-b30bb50a7aef","pagoId":"d2e5ee5c-e9d8-4ba6-bfb0-91f48e9ebb25","motivoFallo":null,"creadoEn":"2026-12-06T23:37:17.955915"}
+[18:37:21] Estado reserva (servicio-b): {"reserva_id":"79157f84-2d42-4064-b92d-b30bb50a7aef","pedido_id":"abc41570-2ce4-4f6e-962f-12e2120d51b9","estado":"CONFIRMADA"}

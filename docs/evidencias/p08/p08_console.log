@@ -1,0 +1,63 @@
+[18:39:45] === P08: caída de RabbitMQ y recuperación del outbox ===
+ Container tricore-rabbitmq Stopping 
+ Container tricore-rabbitmq Stopped 
+[18:39:48] RabbitMQ detenido; creando pedido confirmado y guardando el cambio local.
+{"pedidoId":"6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"611d9a78-ac31-41c0-b2be-17a35d6a3af0","pagoId":"4dfdd06f-9d2a-4b36-ae40-6f774cf0ada5","motivoFallo":null,"creadoEn":"2026-12-06T23:39:48.205619"}
+[18:39:54] Cambio local persistido: pedidoId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a estado=CONFIRMADO
+{"pedidoId":"6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a","clienteId":"cli-001","estado":"CONFIRMADO","reservaId":"611d9a78-ac31-41c0-b2be-17a35d6a3af0","pagoId":"4dfdd06f-9d2a-4b36-ae40-6f774cf0ada5","motivoFallo":null,"creadoEn":"2026-12-06T23:39:48.205619"}
+[18:39:54] Outbox del pedido con publicado_en nulo mientras RabbitMQ está detenido:
+       tipo        |    routing_key    | publicado_en 
+-------------------+-------------------+--------------
+ pedido.creado     | pedido.creado     | 
+ pedido.confirmado | pedido.confirmado | 
+(2 rows)
+
+ Container tricore-rabbitmq Starting 
+ Container tricore-rabbitmq Started 
+[18:39:56] RabbitMQ reiniciado; esperando salud, despacho del outbox y auditoría del evento.
+[18:40:05] Eventos del pedido despachados (publicado_en debe estar lleno):
+       tipo        |    routing_key    |        publicado_en        
+-------------------+-------------------+----------------------------
+ pedido.creado     | pedido.creado     | 2026-12-06 23:40:02.713924
+ pedido.confirmado | pedido.confirmado | 2026-12-06 23:40:02.727147
+(2 rows)
+
+0
+ pagos 
+-------
+     1
+(1 row)
+
+ estado 
+--------
+ ACTIVA
+(1 row)
+
+       tipo        | count 
+-------------------+-------
+ pedido.confirmado |     1
+(1 row)
+
+tricore-servicio-c  | 2026/12/06 23:39:53 rabbitmq: fallo publicando/confirmando tipo=pago.procesado routingKey=pago.procesado eventId=296cbbeb-a599-4461-ab2a-7e023d3e6f49 correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a: canal de publicacion rabbitmq no disponible: dial tcp: lookup rabbitmq: i/o timeout
+tricore-servicio-c  | 2026/12/06 23:39:53 Pago APROBADO registrado: pago=4dfdd06f-9d2a-4b36-ae40-6f774cf0ada5 requestEventId=d8a06d96-1c39-4a5e-9763-ca9308b8ade8 correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a monto=2599USD motivo=""
+tricore-servicio-c  | 2026/12/06 23:40:01 rabbitmq: conexion y topologia recuperadas
+tricore-servicio-c  | 2026/12/06 23:40:02 auditoria: evento registrado tipo=pedido.confirmado eventId=f3228763-4781-45fb-8da2-b67a6ac27b0e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a
+tricore-servicio-a  | 2026-12-06T23:39:48.209Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado registrado (eventId=ec6dea31-529c-4060-8c4a-e85e5c35bf2e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a)
+tricore-servicio-a  | 2026-12-06T23:39:52.249Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.t.pedidos.application.PedidoService    : Pedido 6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a reserva creada: 611d9a78-ac31-41c0-b2be-17a35d6a3af0
+tricore-servicio-a  | 2026-12-06T23:39:53.761Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.confirmado registrado (eventId=f3228763-4781-45fb-8da2-b67a6ac27b0e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a)
+tricore-servicio-a  | 2026-12-06T23:39:53.783Z  INFO 1 --- [servicio-a] [nio-8081-exec-7] c.t.pedidos.application.PedidoService    : Pedido 6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a CONFIRMADO (pago 4dfdd06f-9d2a-4b36-ae40-6f774cf0ada5)
+tricore-servicio-a  | 2026-12-06T23:39:56.699Z  WARN 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: fallo publicando evento pedido.creado (routingKey=pedido.creado eventId=ec6dea31-529c-4060-8c4a-e85e5c35bf2e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a): java.net.ConnectException: Connection refused
+tricore-servicio-a  | 2026-12-06T23:39:58.704Z  WARN 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: fallo publicando evento pedido.creado (routingKey=pedido.creado eventId=ec6dea31-529c-4060-8c4a-e85e5c35bf2e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a): java.net.ConnectException: Connection refused
+tricore-servicio-a  | 2026-12-06T23:40:00.707Z  WARN 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: fallo publicando evento pedido.creado (routingKey=pedido.creado eventId=ec6dea31-529c-4060-8c4a-e85e5c35bf2e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a): java.net.ConnectException: Connection refused
+tricore-servicio-a  | 2026-12-06T23:40:02.718Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.creado publicado (routingKey=pedido.creado eventId=ec6dea31-529c-4060-8c4a-e85e5c35bf2e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a)
+tricore-servicio-a  | 2026-12-06T23:40:02.730Z  INFO 1 --- [servicio-a] [   scheduling-1] c.tricore.pedidos.infra.OutboxService    : Outbox: evento pedido.confirmado publicado (routingKey=pedido.confirmado eventId=f3228763-4781-45fb-8da2-b67a6ac27b0e correlacionId=6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a)
+P08 — Outbox pendiente y recuperación de RabbitMQ
+pedidoId: 6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a; cambio local: estado CONFIRMADO
+eventos outbox pendientes con broker caído: 2
+pendientes tras reinicio y relay: 0
+evento pedido.confirmado procesado en auditoría: 1 (esperado: 1)
+pagos persistidos para el pedido: 1 (esperado: 1)
+estado de reserva: ACTIVA
+Resultado: outbox despachado, evento procesado una vez y sin pago duplicado.
+Observación: pago.procesado no está en el outbox de servicio-c; se perdió con RabbitMQ detenido y la reserva quedó ACTIVA.
+[18:40:07] P08 completo. Evidencia en results/p08_*

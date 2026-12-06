@@ -1,0 +1,4 @@
+tricore.pagos.PagoService is a service:
+service PagoService {
+  rpc ProcesarPago ( .tricore.pagos.ProcesarPagoRequest ) returns ( .tricore.pagos.ProcesarPagoResponse );
+}

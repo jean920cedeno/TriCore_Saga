@@ -1,0 +1,9 @@
+P06 — Fallo permanente, DLQ y continuidad
+eventId fallido: 3a823315-da59-44c5-80a2-10be9c61a12c
+correlacionId fallido: 8b80a62f-1aab-4e73-becf-8326ac592b10
+MAX_REINTENTOS: 3
+mensajes saga.dlq antes/después: 0/1
+efectos del evento fallido: 0 (esperado: 0)
+eventId sano: f0d442f5-9c52-464e-95a1-40ee455d3c70
+efectos del evento sano posterior: 1 (esperado: 1)
+Resultado: el mensaje fallido fue a DLQ y el evento sano se procesó después.

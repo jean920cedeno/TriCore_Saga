@@ -1,0 +1,5 @@
+tricore-servicio-b  | 2026-12-06 23:38:50,496 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 1/2
+tricore-servicio-b  | 2026-12-06 23:38:51,002 WARNING servicio-b.consumer Reintento programado (intento 1) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,005 ERROR servicio-b.consumer Error procesando mensaje: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67 error=Fallo transitorio simulado 2/2
+tricore-servicio-b  | 2026-12-06 23:38:51,514 WARNING servicio-b.consumer Reintento programado (intento 2) cola=b.pago_rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67
+tricore-servicio-b  | 2026-12-06 23:38:51,523 INFO servicio-b.consumer Evento procesado: tipo=pago.rechazado eventId=d900a657-1839-498c-8150-df517d503461 correlacionId=79ad24ef-99b7-4beb-9e49-03e4da257a67

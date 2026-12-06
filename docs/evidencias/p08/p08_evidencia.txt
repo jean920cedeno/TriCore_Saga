@@ -1,0 +1,9 @@
+P08 — Outbox pendiente y recuperación de RabbitMQ
+pedidoId: 6397e0cd-09ae-4cb1-84b1-a3f4765c8a5a; cambio local: estado CONFIRMADO
+eventos outbox pendientes con broker caído: 2
+pendientes tras reinicio y relay: 0
+evento pedido.confirmado procesado en auditoría: 1 (esperado: 1)
+pagos persistidos para el pedido: 1 (esperado: 1)
+estado de reserva: ACTIVA
+Resultado: outbox despachado, evento procesado una vez y sin pago duplicado.
+Observación: pago.procesado no está en el outbox de servicio-c; se perdió con RabbitMQ detenido y la reserva quedó ACTIVA.
