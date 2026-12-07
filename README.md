@@ -4,7 +4,6 @@ Arquitectura distribuida políglota (**Java + Python + Go**) que combina comunic
 
 - **Repositorio:** `https://github.com/jean920cedeno/TriCore_Saga`
 - **Documento entregable del equipo (sección 07.1):** [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf) (fuente LaTeX en [`docs/TriCore_Saga_Entrega.tex`](docs/TriCore_Saga_Entrega.tex), compilada con Tectonic)
-- **Enunciado de referencia:** [`TriCore_Saga.pdf`](TriCore_Saga.pdf) / [`reto_tecnico_integrador.md`](reto_tecnico_integrador.md)
 - **Diagrama interactivo de arquitectura:** [`arquitectura.html`](arquitectura.html)
 - **Video de demostración (YouTube):** `[Pendiente: insertar enlace público o no listado de YouTube]`
 
@@ -344,7 +343,6 @@ bash scripts/exp/p10_go_indisponible.sh
 ├── postman_collection.json         # Colección HTTP para pruebas manuales
 ├── arquitectura.html               # Vista interactiva de arquitectura y mensajería
 ├── Tabla resumida P01_P10.html     # Resumen previo de corrida P01-P10
-├── TriCore_Saga.pdf                # Enunciado original del reto técnico (referencia)
 ├── docs/
 │   ├── TriCore_Saga_Entrega.tex    # Fuente LaTeX del informe entregable (sección 07.1)
 │   ├── TriCore_Saga_Entrega.pdf    # Documento PDF entregable del equipo (compilado con Tectonic)
