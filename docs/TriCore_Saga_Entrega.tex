@@ -433,24 +433,23 @@ Se archivó la verificación integral del despliegue Docker Compose junto con lo
 % ==========================================================
 \section{Tabla de Participación del Equipo}
 
-La Tabla~\ref{tab:participacion} documenta la distribución de responsabilidades técnicas, commits verificables en el historial Git del repositorio y la sección correspondiente al video demostrativo.
+La Tabla~\ref{tab:participacion} documenta la distribución de responsabilidades técnicas y los commits verificables en el historial Git del repositorio.
 
 \begin{table}[H]
 \centering
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}L{2.2cm}L{2.55cm}Y L{2.75cm}C{2.05cm}@{}}
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{2.7cm}Y L{3.1cm}@{}}
 \toprule[1.2pt]
 \rowcolor{headerdark}
 \textcolor{white}{\textbf{Integrante}} &
 \textcolor{white}{\textbf{Usuario GitHub}} &
 \textcolor{white}{\textbf{Responsabilidades principales}} &
-\textcolor{white}{\textbf{Commits relevantes}} &
-\textcolor{white}{\textbf{Tramo video}} \\
+\textcolor{white}{\textbf{Commits relevantes}} \\
 \midrule[0.8pt]
-\textbf{Jean Cedeño} & \texttt{jean920cedeno} & Arquitectura base tri-servicio (Java, Python y Go), infraestructura Docker Compose, PostgreSQL y RabbitMQ, guiones experimentales iniciales y vistas HTML de apoyo. & \texttt{49725ee}..\texttt{522b7bc} & \texttt{[Pendiente]} \\
+\textbf{Jean Cedeño} & \texttt{jean920cedeno} & Arquitectura base tri-servicio (Java, Python y Go), infraestructura Docker Compose, PostgreSQL y RabbitMQ, guiones experimentales iniciales y vistas HTML de apoyo. & \texttt{49725ee}..\texttt{522b7bc} \\
 \rowcolor{rowgray}
-\textbf{Damian Torres} & \texttt{DevTorres404} & Especificación OpenSpec, alineación de puerto \texttt{8081}, migración de \texttt{saga.dlx} a \texttt{topic}, \textit{publisher confirms} y Outbox confirmado, transacciones cortas de la Saga (\texttt{TransactionTemplate}), idempotencia atómica, corrección gRPC \texttt{NettyChannelBuilder}/DNS TTL y verificación en vivo P01--P10. & \texttt{82c5af9}, \texttt{6fa3fd0}, \texttt{2bcd8ac} & \texttt{[Pendiente]} \\
-\textbf{Melanie Tomalá} & \texttt{MelanieTomala} & Corrección de scripts P01--P10 (\texttt{crear\_pedido}, UUID parametrizado en P04, \texttt{MSYS\_NO\_PATHCONV}), documentación técnica completa (\texttt{README.md}, \texttt{docs/evidencias/README.md}) e informe técnico final. & \texttt{a853b83}, \texttt{f788ff3} & \texttt{[Pendiente]} \\
+\textbf{Damian Torres} & \texttt{DevTorres404} & Especificación OpenSpec, alineación de puerto \texttt{8081}, migración de \texttt{saga.dlx} a \texttt{topic}, \textit{publisher confirms} y Outbox confirmado, transacciones cortas de la Saga (\texttt{TransactionTemplate}), idempotencia atómica, corrección gRPC \texttt{NettyChannelBuilder}/DNS TTL y verificación en vivo P01--P10. & \texttt{82c5af9}, \texttt{6fa3fd0}, \texttt{2bcd8ac} \\
+\textbf{Melanie Tomalá} & \texttt{MelanieTomala} & Corrección de scripts P01--P10 (\texttt{crear\_pedido}, UUID parametrizado en P04, \texttt{MSYS\_NO\_PATHCONV}), documentación técnica completa (\texttt{README.md}, \texttt{docs/evidencias/README.md}) e informe técnico final. & \texttt{a853b83}, \texttt{f788ff3}, \texttt{5d76d48} \\
 \bottomrule[1.2pt]
 \end{tabularx}
 \caption{Participación y trazabilidad de contribuciones del equipo en \texttt{jean920cedeno/TriCore\_Saga}.}
