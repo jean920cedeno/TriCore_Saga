@@ -108,6 +108,6 @@
     - `docs/TriCore_Saga_Entrega.pdf`
   - **Done when**: `docs/TriCore_Saga_Entrega.pdf` contains cover page, GitHub repo link, YouTube placeholder, architecture diagram, P01–P10 summary table with links to `docs/evidencias/`, participation table, and technical conclusion, clearly distinguished from the assignment prompt `TriCore_Saga.pdf`.
 
-- [ ] 5.3 Verify team Git participation readiness (section 07.2) (in progress: team full names and verified commits for `jean920cedeno`, `DevTorres404`, and `MelanieTomala` are documented; only collaborator push/PR merge to `jean920cedeno/TriCore_Saga` remains)
+- [x] 5.3 Verify team Git participation readiness (section 07.2) (team full names, verified commits pushed to `jean920cedeno/TriCore_Saga`, and YouTube demo link added)
   - **Target**: Git commit history & participation table in `README.md` and `docs/TriCore_Saga_Entrega.pdf`
   - **Done when**: Team members' GitHub usernames, responsibilities, and real commit/PR references are verified and documented without fabricating or rewriting Git history.

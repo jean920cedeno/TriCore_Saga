@@ -5,7 +5,7 @@ Arquitectura distribuida políglota (**Java + Python + Go**) que combina comunic
 - **Repositorio:** `https://github.com/jean920cedeno/TriCore_Saga`
 - **Documento entregable del equipo (sección 07.1):** [`docs/TriCore_Saga_Entrega.pdf`](docs/TriCore_Saga_Entrega.pdf) (fuente LaTeX en [`docs/TriCore_Saga_Entrega.tex`](docs/TriCore_Saga_Entrega.tex), compilada con Tectonic)
 - **Diagrama interactivo de arquitectura:** [`arquitectura.html`](arquitectura.html)
-- **Video de demostración (YouTube):** `[Pendiente: insertar enlace público o no listado de YouTube]`
+- **Video de demostración (YouTube):** https://youtu.be/abL0b6MhxRw
 
 ---
 
@@ -367,7 +367,7 @@ bash scripts/exp/p10_go_indisponible.sh
 
 ### Video de demostración (5 a 8 minutos)
 
-- **Enlace YouTube (público o no listado):** `[Pendiente: insertar enlace público o no listado de YouTube]`
+- **Enlace YouTube (público o no listado):** https://youtu.be/abL0b6MhxRw
 
 ### Tabla de contribuciones
 
