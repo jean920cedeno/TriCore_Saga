@@ -371,10 +371,10 @@ bash scripts/exp/p10_go_indisponible.sh
 
 ### Tabla de contribuciones
 
-| Integrante | Usuario GitHub | Responsabilidades principales | Commits / PRs verificables | Tramo del video |
-|---|---|---|---|---|
-| **Jean Cedeño** | `jean920cedeno` | Arquitectura base tri-servicio (Java/Python/Go), infraestructura Docker Compose/PostgreSQL/RabbitMQ, guiones experimentales iniciales y vistas HTML (`arquitectura.html`, `Tabla resumida P01_P10.html`). | `49725ee`, `210f585`, `c3c84e7`, `c031fd8`, `bcc3f98`, `522b7bc` (`jean920cedeno/TriCore_Saga`) | `[Pendiente]` |
-| **Damian Torres** | `DevTorres404` | Especificación OpenSpec, alineación de puerto `8081`, migración `saga.dlx` a `topic`, *publisher confirms* y Outbox confirmado, transacciones cortas de la Saga (`TransactionTemplate`), idempotencia atómica, corrección gRPC `NettyChannelBuilder`/DNS TTL y verificación en vivo P01–P10. | `82c5af9`, `6fa3fd0`, commit de verificación en vivo (`[PR pendiente de merge]`) | `[Pendiente]` |
-| **Melanie Tomalá** | `MelanieTomala` | Corrección de scripts P01–P10 (`crear_pedido`, UUID parametrizado en P04, `MSYS_NO_PATHCONV`), documentación completa (`README.md`, `docs/evidencias/README.md`) e informe técnico final. | `a853b83` (`[PR pendiente de merge]`) | `[Pendiente]` |
+| Integrante | Usuario GitHub | Responsabilidades principales | Commits verificables |
+|---|---|---|---|
+| **Jean Cedeño** | `jean920cedeno` | Arquitectura base tri-servicio (Java/Python/Go), infraestructura Docker Compose/PostgreSQL/RabbitMQ, guiones experimentales iniciales y vistas HTML (`arquitectura.html`, `Tabla resumida P01_P10.html`). | `49725ee`, `210f585`, `c3c84e7`, `c031fd8`, `bcc3f98`, `522b7bc` |
+| **Damian Torres** | `DevTorres404` | Especificación OpenSpec, alineación de puerto `8081`, migración `saga.dlx` a `topic`, *publisher confirms* y Outbox confirmado, transacciones cortas de la Saga (`TransactionTemplate`), idempotencia atómica, corrección gRPC `NettyChannelBuilder`/DNS TTL y verificación en vivo P01–P10. | `82c5af9`, `6fa3fd0`, `2bcd8ac` |
+| **Melanie Tomalá** | `MelanieTomala` | Corrección de scripts P01–P10 (`crear_pedido`, UUID parametrizado en P04, `MSYS_NO_PATHCONV`), documentación completa (`README.md`, `docs/evidencias/README.md`) e informe técnico final. | `a853b83`, `f788ff3`–`4425939` |
 
-> **Nota sobre trazabilidad Git:** Los commits `49725ee`–`522b7bc` se encuentran en la rama principal del repositorio `jean920cedeno/TriCore_Saga` (algunos realizados con configuración local genérica `Usuario <usuario@local>`). Los commits de `DevTorres404` (`82c5af9`, `6fa3fd0` y verificación en vivo) y `MelanieTomala` (`a853b83`) están listos para integrarse mediante Pull Request en `jean920cedeno/TriCore_Saga` antes del envío final.
+> **Nota sobre trazabilidad Git:** Todos los commits de `jean920cedeno`, `DevTorres404` y `MelanieTomala` están integrados en la rama `main` de `jean920cedeno/TriCore_Saga` (los commits iniciales `49725ee`–`522b7bc` fueron registrados con configuración local `Usuario <usuario@local>`).
